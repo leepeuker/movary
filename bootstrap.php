@@ -42,6 +42,7 @@ $builder->addDefinitions(
         ),
         \Movary\Command\ProcessJobs::class => DI\factory([Factory::class, 'createProcessJobCommand']),
         \Psr\Http\Client\ClientInterface::class => DI\factory([Factory::class, 'createHttpClient']),
+        \Movary\Util\SafeHttpClient::class => DI\factory([Factory::class, 'createSafeHttpClient']),
         \Psr\Log\LoggerInterface::class => DI\factory([Factory::class, 'createLogger']),
         \Doctrine\DBAL\Connection::class => DI\factory([Factory::class, 'createDbConnection']),
         \Doctrine\Migrations\DependencyFactory::class => DI\factory(

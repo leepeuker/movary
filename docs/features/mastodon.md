@@ -27,6 +27,8 @@ The token can publish statuses as your account. Keep it private and revoke it fr
 
 The test is a real private Mastodon status. It verifies the current form values but does not save them.
 
+The Mastodon server must resolve to public IP addresses. Private, reserved, and loopback destinations are blocked, and posting requests do not follow redirects.
+
 When adding a play or adding a movie to the watchlist, use **Post to Mastodon** to publish that action. Posts are queued for background processing. The default checkbox setting also applies when the same add-movie dialog is used for a watchlist addition.
 
 ![Post to Mastodon option in the add-movie dialog](../assets/mastodon-logplaymodal-example.png)

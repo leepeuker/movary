@@ -21,6 +21,8 @@ The import is additive:
 
 Large first-time imports may take several minutes. If a completed import is missing movies, ask the Movary administrator to check the application logs for entries that could not be matched or imported.
 
+Import URLs must use HTTP or HTTPS and resolve to public IP addresses. Movary checks each redirect destination and follows at most five redirects; private, reserved, and loopback destinations are blocked.
+
 ## Export data to Letterboxd
 
 1. Open **Settings → Integrations → Letterboxd**.

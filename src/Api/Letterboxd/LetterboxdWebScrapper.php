@@ -2,22 +2,27 @@
 
 namespace Movary\Api\Letterboxd;
 
-use GuzzleHttp\Client;
+use GuzzleHttp\Psr7\UriResolver;
+use GuzzleHttp\Psr7\Utils;
+use Movary\Util\SafeHttpClient;
+use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 
 class LetterboxdWebScrapper
 {
     private const string BASE_URL = 'https://boxd.it/';
 
+    private const int MAX_REDIRECTS = 5;
+
     private array $letterboxdIdToTmdbIdCache = [];
 
-    public function __construct(private readonly Client $httpClient)
+    public function __construct(private readonly SafeHttpClient $httpClient)
     {
     }
 
     public function scrapeLetterboxIdByDiaryUri(string $letterboxdDiaryUri) : string
     {
-        $response = $this->httpClient->get($letterboxdDiaryUri);
+        $response = $this->request($letterboxdDiaryUri);
         $responseBodyContent = $response->getBody()->getContents();
 
         preg_match('/analytic_params\[\'film_id\'] = \'([A-z0-9]+)\'/', $responseBodyContent, $letterboxdIdMatches);
@@ -36,7 +41,7 @@ class LetterboxdWebScrapper
 
         $movieUrl = self::BASE_URL . $letterboxdId;
 
-        $response = $this->httpClient->get($movieUrl);
+        $response = $this->request($movieUrl);
         $responseBodyContent = $response->getBody()->getContents();
 
         preg_match('/data-tmdb-id=\"(\d+)\"/', $responseBodyContent, $tmdbIdMatches);
@@ -52,5 +57,20 @@ class LetterboxdWebScrapper
         $this->letterboxdIdToTmdbIdCache[$letterboxdId] = $tmdbId;
 
         return $tmdbId;
+    }
+
+    private function request(string $url) : ResponseInterface
+    {
+        for ($redirects = 0; $redirects <= self::MAX_REDIRECTS; ++$redirects) {
+            $response = $this->httpClient->request('GET', $url);
+            if (in_array($response->getStatusCode(), [301, 302, 303, 307, 308], true) === false
+                || $response->hasHeader('Location') === false) {
+                return $response;
+            }
+
+            $url = (string)UriResolver::resolve(Utils::uriFor($url), Utils::uriFor($response->getHeaderLine('Location')));
+        }
+
+        throw new RuntimeException('Too many Letterboxd redirects.');
     }
 }
