@@ -203,7 +203,7 @@ document.getElementById('createUserButton').addEventListener('click', async () =
 })
 
 function setUserModalAlertServerError(message = "Server error, please try again.") {
-    renderUserAlert(document.getElementById('userModalAlerts'), message, 'danger')
+    addAlert('userModalAlerts', message, 'danger')
 }
 
 document.getElementById('updateUserButton').addEventListener('click', async () => {
@@ -275,24 +275,8 @@ document.getElementById('deleteUserButton').addEventListener('click', async () =
 function setUserManagementAlert(message, type = 'success') {
     const userManagementAlerts = document.getElementById('userManagementAlerts');
     userManagementAlerts.classList.remove('d-none')
-    renderUserAlert(userManagementAlerts, message, type)
+    addAlert('userManagementAlerts', message, type)
     userManagementAlerts.style.textAlign = 'center'
-}
-
-function renderUserAlert(container, message, type) {
-    const alert = document.createElement('div')
-    alert.className = 'alert alert-' + type + ' alert-dismissible'
-    alert.setAttribute('role', 'alert')
-    alert.textContent = message
-
-    const closeButton = document.createElement('button')
-    closeButton.type = 'button'
-    closeButton.className = 'btn-close'
-    closeButton.dataset.bsDismiss = 'alert'
-    closeButton.setAttribute('aria-label', 'Close')
-    alert.appendChild(closeButton)
-
-    container.replaceChildren(alert)
 }
 
 function updateUsersPerPage() {
