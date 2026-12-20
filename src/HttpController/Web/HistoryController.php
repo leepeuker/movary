@@ -3,6 +3,7 @@
 namespace Movary\HttpController\Web;
 
 use InvalidArgumentException;
+use Movary\Domain\Movie\History\Location\MovieHistoryLocationApi;
 use Movary\Domain\Movie\History\MovieHistoryApi;
 use Movary\Domain\Movie\MovieApi;
 use Movary\Domain\Movie\Review\MovieReviewApi;
@@ -37,6 +38,7 @@ class HistoryController
         private readonly UserPageAuthorizationChecker $userPageAuthorizationChecker,
         private readonly PaginationElementsCalculator $paginationElementsCalculator,
         private readonly CurrentWebUser $currentWebUser,
+        private readonly MovieHistoryLocationApi $locationApi,
     ) {
     }
 
@@ -60,11 +62,11 @@ class HistoryController
         $comment = empty($requestBody['comment']) === true ? null : (string)$requestBody['comment'];
         $position = empty($requestBody['position']) === true ? 1 : (int)$requestBody['position'];
         $locationId = empty($requestBody['locationId']) === true ? null : (int)$requestBody['locationId'];
-
-        $postToMastodon = null;
-        if (isset($requestBody['postToMastodon']) === true) {
-            $postToMastodon = (bool)$requestBody['postToMastodon'];
+        if ($this->isLocationOwnedByUser($locationId, $userId) === false) {
+            return Response::createBadRequest('Location must belong to the user.');
         }
+
+        $postToMastodon = $this->mapPostToMastodon($requestBody);
 
         if ($playId === null) {
             $this->movieApi->addPlaysForMovieOnDate($movieId, $userId, $newWatchDate, 1, $position, $comment, $locationId, $postToMastodon);
@@ -123,11 +125,11 @@ class HistoryController
         $personalRating = $requestData['personalRating'] === 0 ? null : PersonalRating::create((int)$requestData['personalRating']);
         $comment = empty($requestData['comment']) === true ? null : (string)$requestData['comment'];
         $locationId = empty($requestData['locationId']) === true ? null : (int)$requestData['locationId'];
-
-        $postToMastodon = null;
-        if (isset($requestData['postToMastodon']) === true) {
-            $postToMastodon = (bool)$requestData['postToMastodon'];
+        if ($this->isLocationOwnedByUser($locationId, $userId) === false) {
+            return Response::createBadRequest('Location must belong to the user.');
         }
+
+        $postToMastodon = $this->mapPostToMastodon($requestData);
 
         $movie = $this->movieApi->findByTmdbId($tmdbId);
 
@@ -177,5 +179,15 @@ class HistoryController
                 'searchTerm' => $searchTerm,
             ]),
         );
+    }
+
+    private function isLocationOwnedByUser(?int $locationId, int $userId) : bool
+    {
+        return $locationId === null || $this->locationApi->findLocationById($locationId)?->getUserId() === $userId;
+    }
+
+    private function mapPostToMastodon(array $requestData) : ?bool
+    {
+        return isset($requestData['postToMastodon']) === true ? (bool)$requestData['postToMastodon'] : null;
     }
 }

@@ -596,7 +596,7 @@ class MovieRepository
             FROM movie m
             JOIN movie_user_watch_dates mh ON mh.movie_id = m.id AND mh.user_id = ? AND mh.watched_at IS NOT NULL
             LEFT JOIN movie_user_rating mur ON mh.movie_id = mur.movie_id AND mur.user_id = ?
-            JOIN location l on l.id = mh.location_id
+            JOIN location l on l.id = mh.location_id AND l.user_id = mh.user_id
             WHERE l.is_cinema = 1
             ORDER BY watched_at DESC, mh.position DESC, mh.id DESC
             LIMIT 6',
@@ -829,7 +829,7 @@ class MovieRepository
         return $this->dbConnection->executeQuery(
             'SELECT location_id as id, name, COUNT(muwd.movie_id) AS count_plays
             FROM location
-            JOIN movie_user_watch_dates muwd on location.id = muwd.location_id
+            JOIN movie_user_watch_dates muwd on location.id = muwd.location_id AND location.user_id = muwd.user_id
             WHERE location.user_id = ?
             GROUP BY location_id
             ORDER BY count_plays DESC
@@ -916,7 +916,7 @@ class MovieRepository
             SELECT DISTINCT l.name, l.id
             FROM movie_user_watch_dates mh
             JOIN movie m on mh.movie_id = m.id
-            JOIN location l on l.id = mh.location_id
+            JOIN location l on l.id = mh.location_id AND l.user_id = mh.user_id
             WHERE mh.user_id = ?
             ORDER BY l.name
             SQL,
@@ -1209,7 +1209,7 @@ class MovieRepository
             'SELECT m.*, muwd.watched_at, muwd.comment, l.name as location_name
             FROM movie_user_watch_dates muwd
             JOIN movie m on muwd.movie_id = m.id
-            LEFT JOIN location l on muwd.location_id = l.id
+            LEFT JOIN location l on muwd.location_id = l.id AND l.user_id = muwd.user_id
             WHERE muwd.user_id = ?
             ORDER BY watched_at DESC, muwd.position DESC, muwd.id DESC',
             [$userId],

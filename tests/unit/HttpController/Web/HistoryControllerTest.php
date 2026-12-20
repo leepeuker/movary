@@ -2,6 +2,8 @@
 
 namespace Tests\Unit\Movary\HttpController\Web;
 
+use Movary\Domain\Movie\History\Location\MovieHistoryLocationApi;
+use Movary\Domain\Movie\History\Location\MovieHistoryLocationEntity;
 use Movary\Domain\Movie\History\MovieHistoryApi;
 use Movary\Domain\Movie\History\MovieHistoryEntity;
 use Movary\Domain\Movie\MovieApi;
@@ -40,6 +42,8 @@ class HistoryControllerTest extends TestCase
 
     private MovieReviewApi&MockObject $movieReviewApiMock;
 
+    private MovieHistoryLocationApi&MockObject $locationApiMock;
+
     private HistoryController $subject;
 
     private UserApi&MockObject $userApiMock;
@@ -50,6 +54,7 @@ class HistoryControllerTest extends TestCase
         $this->movieHistoryApiMock = $this->createMock(MovieHistoryApi::class);
         $this->movieApiMock = $this->createMock(MovieApi::class);
         $this->movieReviewApiMock = $this->createMock(MovieReviewApi::class);
+        $this->locationApiMock = $this->createMock(MovieHistoryLocationApi::class);
         $this->userApiMock = $this->createMock(UserApi::class);
 
         $this->authenticationMock->method('requireWebSession')->willReturn(AuthenticatedUser::create(12, CredentialType::WEB_SESSION));
@@ -71,6 +76,7 @@ class HistoryControllerTest extends TestCase
             $this->createMock(UserPageAuthorizationChecker::class),
             $this->createMock(PaginationElementsCalculator::class),
             $currentWebUser,
+            $this->locationApiMock,
         );
     }
 
@@ -89,6 +95,12 @@ class HistoryControllerTest extends TestCase
         ?string $expectedComment,
         ?int $expectedLocationId,
     ) : void {
+        if ($expectedLocationId !== null) {
+            $location = $this->createStub(MovieHistoryLocationEntity::class);
+            $location->method('getUserId')->willReturn(12);
+            $this->locationApiMock->expects(self::once())->method('findLocationById')->with($expectedLocationId)->willReturn($location);
+        }
+
         $newDate = Date::createFromString('2026-09-02');
         $play = $this->createStub(MovieHistoryEntity::class);
         $play->method('getMovieId')->willReturn(34);
@@ -134,6 +146,90 @@ class HistoryControllerTest extends TestCase
         ]));
 
         self::assertEquals(StatusCode::createOk(), $response->getStatusCode());
+    }
+
+    public static function provideValidLocations() : array
+    {
+        return [
+            'create own' => [false, 7],
+            'create empty' => [false, null],
+            'log own' => [true, 7],
+            'log empty' => [true, null],
+        ];
+    }
+
+    #[DataProvider('provideValidLocations')]
+    public function testValidLocationIsAccepted(bool $logMovie, ?int $locationId) : void
+    {
+        if ($locationId !== null) {
+            $location = $this->createStub(MovieHistoryLocationEntity::class);
+            $location->method('getUserId')->willReturn(12);
+            $this->locationApiMock->expects(self::once())->method('findLocationById')->with(7)->willReturn($location);
+        } else {
+            $this->locationApiMock->expects(self::never())->method('findLocationById');
+        }
+        $this->movieApiMock->expects(self::once())->method('addPlaysForMovieOnDate');
+        if ($logMovie === true) {
+            $movie = $this->createStub(MovieEntity::class);
+            $movie->method('getId')->willReturn(34);
+            $this->movieApiMock->method('findByTmdbId')->willReturn($movie);
+            $this->movieApiMock->expects(self::once())->method('updateHistoryLocation')->with(34, 12, null, $locationId);
+        }
+
+        $request = $this->createRequest([
+            'newWatchDate' => '',
+            'watchDate' => '',
+            'dateFormat' => 'Y-m-d',
+            'tmdbId' => 78,
+            'personalRating' => 0,
+            'locationId' => $locationId,
+        ]);
+        $response = $logMovie === true ? $this->subject->logMovie($request) : $this->subject->createHistoryEntry($request);
+
+        self::assertEquals($logMovie === true ? StatusCode::createOk() : StatusCode::createNoContent(), $response->getStatusCode());
+    }
+
+    public static function provideInvalidLocations() : array
+    {
+        return [
+            'create foreign' => [false, null, 99],
+            'edit foreign' => [false, 9, 99],
+            'log foreign' => [true, null, 99],
+            'create missing' => [false, null, null],
+            'edit missing' => [false, 9, null],
+            'log missing' => [true, null, null],
+        ];
+    }
+
+    #[DataProvider('provideInvalidLocations')]
+    public function testInvalidLocationIsRejectedBeforeAnyChanges(bool $logMovie, ?int $playId, ?int $ownerId) : void
+    {
+        $location = null;
+        if ($ownerId !== null) {
+            $location = $this->createStub(MovieHistoryLocationEntity::class);
+            $location->method('getUserId')->willReturn($ownerId);
+        }
+        $this->locationApiMock->expects(self::once())->method('findLocationById')->with(7)->willReturn($location);
+        $this->movieApiMock->expects(self::never())->method('findByTmdbId');
+        $this->movieApiMock->expects(self::never())->method('updateUserRating');
+        $this->movieApiMock->expects(self::never())->method('updateHistoryLocation');
+        $this->movieApiMock->expects(self::never())->method('addPlaysForMovieOnDate');
+        $this->movieHistoryApiMock->expects(self::never())->method('updatePlayById');
+        $this->movieReviewApiMock->expects(self::never())->method('save');
+
+        $request = $this->createRequest([
+            'newWatchDate' => '',
+            'watchDate' => '',
+            'dateFormat' => 'Y-m-d',
+            'tmdbId' => 78,
+            'personalRating' => 0,
+            'locationId' => 7,
+            'playId' => $playId,
+            'review' => 'A review.',
+        ]);
+        $response = $logMovie === true ? $this->subject->logMovie($request) : $this->subject->createHistoryEntry($request);
+
+        self::assertEquals(StatusCode::createBadRequest(), $response->getStatusCode());
     }
 
     private function createRequest(array $body) : Request&MockObject
