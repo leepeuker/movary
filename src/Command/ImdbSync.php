@@ -52,7 +52,7 @@ class ImdbSync extends Command
         $movieCountSyncThreshold = $this->inputMapper->mapOptionToInteger($input, self::OPTION_NAME_FORCE_THRESHOLD);
         $maxAgeInHours = $this->inputMapper->mapOptionToInteger($input, self::OPTION_NAME_HOURS);
         $movieIds = $this->inputMapper->mapOptionToIds($input, self::OPTION_NAME_MOVIE_IDS);
-        $onlyNeverSynced = (bool)$input->getOption(self::OPTION_NAME_NEVER_SYNC);
+        $onlyNeverSynced = $input->getOption(self::OPTION_NAME_NEVER_SYNC);
 
         $jobId = $this->jobQueueApi->addImdbSyncJob(
             JobStatus::createInProgress(),

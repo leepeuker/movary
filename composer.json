@@ -9,6 +9,7 @@
   ],
   "require": {
     "php": "^8.6",
+    "ext-filter": "*",
     "ext-json": "*",
     "ext-mbstring": "*",
     "ext-pdo": "*",
