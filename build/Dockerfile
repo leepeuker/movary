@@ -1,4 +1,4 @@
-FROM composer:2.11.1@sha256:8de2184c6de224f4689e8f80ed5f5edaf0030b6b8b7839a22a2bcb6722ac87d0 AS composer
+FROM composer:2.11.3@sha256:7300b1d7254fa3d1db0d6b30f006f7898fc768f28db6720607cb66e59566032f AS composer
 
 FROM php:8.6.1-fpm-alpine3.24@sha256:82ad7bbdce820fac7963de97e5958966135b69d5967cd9745dfe6c49256ea03d AS base
 
