@@ -280,6 +280,11 @@ class Factory
         return new GuzzleHttp\Client(['timeout' => 4]);
     }
 
+    public static function createSafeHttpClient(ContainerInterface $container) : Util\SafeHttpClient
+    {
+        return new Util\SafeHttpClient($container->get(Util\UrlValidator::class), []);
+    }
+
     public static function createImageCacheService(ContainerInterface $container) : ImageCacheService
     {
         return new ImageCacheService(

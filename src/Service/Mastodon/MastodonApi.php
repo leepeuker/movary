@@ -2,7 +2,7 @@
 
 namespace Movary\Service\Mastodon;
 
-use GuzzleHttp\Client as HttpClient;
+use Movary\Util\SafeHttpClient;
 use Ramsey\Uuid\Uuid;
 use RuntimeException;
 
@@ -11,7 +11,7 @@ class MastodonApi
     private const int DEFAULT_TIMEOUT = 4;
 
     public function __construct(
-        private readonly HttpClient $httpClient,
+        private readonly SafeHttpClient $httpClient,
     ) {
     }
 
@@ -42,7 +42,7 @@ class MastodonApi
         $response = $this->httpClient->request('POST', $requestUrl, $requestOptions);
 
         $statusCode = $response->getStatusCode();
-        if ($statusCode > 400) {
+        if ($statusCode < 200 || $statusCode >= 300) {
             throw new RuntimeException('Mastodon API request failed with status code: ' . $statusCode);
         }
     }
