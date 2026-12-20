@@ -60,11 +60,11 @@ class TraktImport extends Command
             exit;
         }
 
-        $overwriteExistingData = (bool)$input->getOption(self::OPTION_NAME_OVERWRITE);
-        $ignoreCache = (bool)$input->getOption(self::OPTION_NAME_IGNORE_CACHE);
+        $overwriteExistingData = $input->getOption(self::OPTION_NAME_OVERWRITE);
+        $ignoreCache = $input->getOption(self::OPTION_NAME_IGNORE_CACHE);
 
-        $importRatings = (bool)$input->getOption(self::OPTION_NAME_RATINGS);
-        $importHistory = (bool)$input->getOption(self::OPTION_NAME_HISTORY);
+        $importRatings = $input->getOption(self::OPTION_NAME_RATINGS);
+        $importHistory = $input->getOption(self::OPTION_NAME_HISTORY);
 
         try {
             if ($importRatings === false && $importHistory === false) {

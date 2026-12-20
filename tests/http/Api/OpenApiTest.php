@@ -19,6 +19,7 @@ class OpenApiTest extends HttpTestCase
         self::assertSame('3.0.2', $schema['openapi']);
         self::assertNotSame('', $schema['info']['version']);
         self::assertSame('/', $schema['servers'][0]['url']);
+        self::assertIsArray($schema['paths']);
         self::assertArrayHasKey('/api/v1/users/{username}/plays', $schema['paths']);
         self::assertArrayHasKey('post', $schema['paths']['/api/v1/users/{username}/plays']);
         self::assertArrayNotHasKey('/api/v1/users/{username}/history/movies', $schema['paths']);

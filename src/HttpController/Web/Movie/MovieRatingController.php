@@ -50,7 +50,7 @@ class MovieRatingController
         $postParameters = $request->getPostParameters();
 
         $personalRating = null;
-        if (empty($postParameters['rating']) === false && $postParameters['rating'] !== 0) {
+        if (empty($postParameters['rating']) === false) {
             $personalRating = PersonalRating::create((int)$postParameters['rating']);
         }
 

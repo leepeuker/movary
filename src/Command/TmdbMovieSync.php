@@ -52,7 +52,7 @@ class TmdbMovieSync extends Command
         $maxAgeInHours = $this->inputMapper->mapOptionToInteger($input, self::OPTION_NAME_FORCE_HOURS);
         $maxSyncsThreshold = $this->inputMapper->mapOptionToInteger($input, self::OPTION_NAME_FORCE_THRESHOLD);
         $movieIds = $this->inputMapper->mapOptionToIds($input, self::OPTION_NAME_MOVIE_IDS);
-        $onlyNeverSynced = (bool)$input->getOption(self::OPTION_NAME_NEVER_SYNC);
+        $onlyNeverSynced = $input->getOption(self::OPTION_NAME_NEVER_SYNC);
 
         $jobId = $this->jobQueueApi->addTmdbMovieSyncJob(
             JobStatus::createInProgress(),

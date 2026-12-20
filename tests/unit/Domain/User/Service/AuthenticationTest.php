@@ -388,6 +388,7 @@ class AuthenticationTest extends TestCase
         $this->subject->loginWebSession('user@example.com', 'password', false, 'agent');
 
         self::assertArrayHasKey('id', $_COOKIE);
+        self::assertIsString($_COOKIE['id']);
         self::assertSame(hash('sha256', $_COOKIE['id']), $storedToken);
         self::assertSame(12, $this->subject->requireWebSession()->getUserId());
     }

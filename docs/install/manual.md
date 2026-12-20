@@ -7,6 +7,7 @@ A manual installation runs Movary directly on a server. The [Docker installation
 - PHP 8.6 with PHP-FPM and these extensions:
     - ctype
     - cURL
+    - filter
     - JSON
     - mbstring
     - OpenSSL
