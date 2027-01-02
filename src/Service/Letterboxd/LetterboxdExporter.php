@@ -73,6 +73,7 @@ class LetterboxdExporter
         }
     }
 
+    /** @return Traversable<int, string> */
     public function generateCsvFiles(int $userId) : Traversable
     {
         $stmt = $this->dbConnection->executeQuery(

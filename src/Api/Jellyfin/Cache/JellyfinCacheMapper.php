@@ -8,6 +8,10 @@ use Movary\ValueObject\Date;
 
 class JellyfinCacheMapper
 {
+    /**
+     * @param Generator<int, mixed> $jellyfinItemPages
+     * @return Generator<int, JellyfinMovieDto>
+     */
     public function map(string $jellyfinUserId, Generator $jellyfinItemPages) : Generator
     {
         foreach ($jellyfinItemPages as $jellyfinPage) {

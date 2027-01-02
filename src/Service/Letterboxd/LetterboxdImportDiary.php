@@ -53,6 +53,7 @@ class LetterboxdImportDiary
         $this->execute($userId, $job->getParameters()['importFile']);
     }
 
+    /** @param Iterator<array-key, array> $watchDateRecords */
     private function aggregateWatchDatesAndImportMissingMovies(Iterator $watchDateRecords) : array
     {
         /** @var array<int, WatchDateToPlaysMap> $watchDatesToImport */

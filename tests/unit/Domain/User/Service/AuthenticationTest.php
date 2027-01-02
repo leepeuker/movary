@@ -94,8 +94,9 @@ class AuthenticationTest extends TestCase
 
         $result = $this->subject->authenticateApiToken($request);
 
-        self::assertSame(12, $result?->getUserId());
-        self::assertSame(CredentialType::API_TOKEN, $result?->getCredentialType());
+        self::assertNotNull($result);
+        self::assertSame(12, $result->getUserId());
+        self::assertSame(CredentialType::API_TOKEN, $result->getCredentialType());
         self::assertSame($result, $this->subject->authenticateApiToken($request));
     }
 
@@ -241,8 +242,9 @@ class AuthenticationTest extends TestCase
 
         $result = $this->subject->authenticateWebSession();
 
-        self::assertSame(12, $result?->getUserId());
-        self::assertSame(CredentialType::WEB_SESSION, $result?->getCredentialType());
+        self::assertNotNull($result);
+        self::assertSame(12, $result->getUserId());
+        self::assertSame(CredentialType::WEB_SESSION, $result->getCredentialType());
         self::assertSame($result, $this->subject->authenticateWebSession());
     }
 

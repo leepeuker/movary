@@ -59,6 +59,7 @@ class JellyfinClient
         return Json::decode((string)$response->getBody());
     }
 
+    /** @return Generator<int, array<array-key, mixed>|null> */
     public function getPaginated(Url $jellyfinServerUrl, ?array $query = [], ?JellyfinAccessToken $jellyfinAccessToken = null, ?int $timeout = null) : Generator
     {
         yield $response = $this->get($jellyfinServerUrl, $query, $jellyfinAccessToken, $timeout);

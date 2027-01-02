@@ -128,6 +128,7 @@ class PersonRepository
         return [$conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions), $parameters];
     }
 
+    /** @return Traversable<int, array<string, mixed>> */
     public function fetchAllOrderedByLastUpdatedAtTmdbAsc(
         ?int $limit = null,
         ?array $ids = null,

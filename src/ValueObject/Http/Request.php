@@ -68,6 +68,8 @@ class Request
 
     private static function extractGetParameter() : array
     {
+        // Keep the documented false failure case, which Psalm's inferred return type omits.
+        /** @var array<array-key, mixed>|false $getParameters */
         $getParameters = filter_input_array(INPUT_GET) ?? [];
 
         if ($getParameters === false) {
@@ -100,6 +102,8 @@ class Request
 
     private static function extractPostParameter() : array
     {
+        // Keep the documented false failure case, which Psalm's inferred return type omits.
+        /** @var array<array-key, mixed>|false $postParameters */
         $postParameters = filter_input_array(INPUT_POST) ?? [];
 
         if ($postParameters === false) {
