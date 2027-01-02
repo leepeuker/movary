@@ -10,9 +10,9 @@ class MovieHistoryLocationApi
     {
     }
 
-    public function createLocation(int $userId, string $name, bool $isCinema) : void
+    public function createLocation(int $userId, string $name, bool $isCinema, bool $isPublic = false) : void
     {
-        $this->locationRepository->createLocation($userId, $name, $isCinema);
+        $this->locationRepository->createLocation($userId, $name, $isCinema, $isPublic);
     }
 
     public function createOrUpdate(int $userId, string $locationName) : int
@@ -72,8 +72,8 @@ class MovieHistoryLocationApi
         return $this->locationRepository->findLocationsByUserIdPaginated($userId, $limit, $offset);
     }
 
-    public function updateLocation(int $locationId, string $name, bool $isCinema) : void
+    public function updateLocation(int $locationId, string $name, bool $isCinema, ?bool $isPublic = null) : void
     {
-        $this->locationRepository->updateLocation($locationId, $name, $isCinema);
+        $this->locationRepository->updateLocation($locationId, $name, $isCinema, $isPublic);
     }
 }

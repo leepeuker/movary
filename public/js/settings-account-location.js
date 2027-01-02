@@ -92,7 +92,8 @@ function registerTableRowClickEvent() {
             prepareEditLocationsModal(
                 this.dataset.id,
                 this.cells[0].textContent,
-                this.dataset.isCinema === 'true'
+                this.dataset.isCinema === 'true',
+                this.dataset.isPublic === 'true'
             )
 
             locationModal.show()
@@ -100,7 +101,7 @@ function registerTableRowClickEvent() {
     }
 }
 
-function prepareEditLocationsModal(id, name, isCinema) {
+function prepareEditLocationsModal(id, name, isCinema, isPublic) {
     document.getElementById('locationModalHeaderTitle').innerHTML = 'Edit Location'
 
     document.getElementById('locationModalFooterCreateButton').classList.add('d-none')
@@ -109,6 +110,7 @@ function prepareEditLocationsModal(id, name, isCinema) {
     document.getElementById('locationModalIdInput').value = id
     document.getElementById('locationModalNameInput').value = name
     document.getElementById('locationModalCinemaInput').checked = isCinema
+    document.getElementById('locationModalPublicInput').checked = isPublic
 
     document.getElementById('locationModalAlerts').innerHTML = ''
 
@@ -130,6 +132,7 @@ function prepareCreateLocationModal() {
     document.getElementById('locationModalIdInput').value = ''
     document.getElementById('locationModalNameInput').value = ''
     document.getElementById('locationModalCinemaInput').checked = false
+    document.getElementById('locationModalPublicInput').checked = false
 
     document.getElementById('locationModalAlerts').innerHTML = ''
 
@@ -151,7 +154,8 @@ document.getElementById('createLocationButton').addEventListener('click', async 
         },
         body: JSON.stringify({
             'name': categoryName,
-            'isCinema': isCinema
+            'isCinema': isCinema,
+            'isPublic': document.getElementById('locationModalPublicInput').checked
         })
     })
 
@@ -241,7 +245,8 @@ document.getElementById('updateLocationButton').addEventListener('click', async 
         },
         body: JSON.stringify({
             'name': locationName,
-            'isCinema': isCinema
+            'isCinema': isCinema,
+            'isPublic': document.getElementById('locationModalPublicInput').checked
         })
     })
 

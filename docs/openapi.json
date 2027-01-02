@@ -2853,11 +2853,12 @@
         },
         "location": {
           "type": "object",
-          "required": ["id", "name", "isCinema"],
+          "required": ["id", "name", "isCinema", "isPublic"],
           "properties": {
             "id": {"$ref": "#/components/schemas/id"},
             "name": {"type": "string"},
-            "isCinema": {"type": "boolean"}
+            "isCinema": {"type": "boolean"},
+            "isPublic": {"type": "boolean"}
           }
         },
         "locationInput": {
@@ -2865,7 +2866,11 @@
           "required": ["name", "isCinema"],
           "properties": {
             "name": {"type": "string", "minLength": 1},
-            "isCinema": {"type": "boolean"}
+            "isCinema": {"type": "boolean"},
+            "isPublic": {
+              "type": "boolean",
+              "description": "Defaults to false when creating a location. Omit to keep the current value when updating."
+            }
           }
         },
         "locationSettings": {

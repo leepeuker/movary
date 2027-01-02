@@ -11,6 +11,7 @@ class MovieHistoryLocationEntity implements JsonSerializable
         private readonly int $userId,
         private readonly string $name,
         private readonly bool $isCinema,
+        private readonly bool $isPublic,
         private readonly int $plays,
     ) {
     }
@@ -22,6 +23,7 @@ class MovieHistoryLocationEntity implements JsonSerializable
             (int)$data['user_id'],
             (string)$data['name'],
             (bool)$data['is_cinema'],
+            (bool)($data['is_public'] ?? false),
             (int)($data['plays'] ?? 0),
         );
     }
@@ -46,6 +48,11 @@ class MovieHistoryLocationEntity implements JsonSerializable
         return $this->isCinema;
     }
 
+    public function isPublic() : bool
+    {
+        return $this->isPublic;
+    }
+
     public function getPlays() : int
     {
         return $this->plays;
@@ -57,6 +64,7 @@ class MovieHistoryLocationEntity implements JsonSerializable
             'id' => $this->id,
             'name' => $this->name,
             'isCinema' => $this->isCinema,
+            'isPublic' => $this->isPublic,
         ];
     }
 }

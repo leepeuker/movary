@@ -200,7 +200,7 @@ query_sqlite release-0.73.1.sqlite \
     "INSERT INTO server_setting (key, value) VALUES ('release-setting', 'preserved')"
 
 run_sqlite_app_command release-0.73.1.sqlite database:migration:migrate
-assert_equal 'Movary\DatabaseMigration\Version20270102120000' \
+assert_equal 'Movary\DatabaseMigration\Version20270102200000' \
     "$(query_sqlite release-0.73.1.sqlite 'SELECT MAX(version) FROM doctrine_migration_versions')" \
     'SQLite 0.73.1 fixture did not reach the latest Doctrine migration'
 assert_equal 'release-user|jellyfin-token' "$(query_sqlite release-0.73.1.sqlite \
@@ -209,6 +209,8 @@ assert_equal 'release-user|jellyfin-token' "$(query_sqlite release-0.73.1.sqlite
 assert_equal '8|release-watch|release-location' "$(query_sqlite release-0.73.1.sqlite \
     "SELECT r.rating || '|' || w.comment || '|' || l.name FROM movie_user_rating r INNER JOIN movie_user_watch_dates w ON w.movie_id = r.movie_id AND w.user_id = r.user_id INNER JOIN location l ON l.id = w.location_id WHERE r.movie_id = 1 AND r.user_id = 1")" \
     'SQLite 0.73.1 fixture did not preserve rating and watch data'
+assert_equal 0 "$(query_sqlite release-0.73.1.sqlite 'SELECT is_public FROM location WHERE id = 1')" \
+    'SQLite 0.73.1 fixture did not default an existing location to private'
 assert_equal '3|3|1|1' "$(query_sqlite release-0.73.1.sqlite \
     "SELECT COUNT(*) || '|' || SUM(plays) || '|' || COUNT(comment) || '|' || COUNT(location_id) FROM movie_user_watch_dates WHERE movie_id = 1 AND user_id = 1")" \
     'SQLite did not expand three plays with metadata on only one play'
@@ -319,7 +321,7 @@ assert_equal 0 "$(query_sqlite missing-history.sqlite "SELECT COUNT(*) FROM sqli
 
 cp "$audit_directory/null-genre.sqlite" "$audit_directory/null-genre-before-doctrine.sqlite"
 run_sqlite_app_command null-genre.sqlite database:migration:migrate
-assert_equal 'Movary\DatabaseMigration\Version20270102120000' \
+assert_equal 'Movary\DatabaseMigration\Version20270102200000' \
     "$(query_sqlite null-genre.sqlite 'SELECT MAX(version) FROM doctrine_migration_versions')" \
     'SQLite legacy database did not record the latest Doctrine migration'
 run_sqlite_app_command null-genre.sqlite database:migration:migrate
@@ -456,7 +458,7 @@ run_sqlite_app_command doctrine-fresh.sqlite database:migration:migrate
 assert_equal 31 "$(query_sqlite doctrine-fresh.sqlite \
     "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")" \
     'Fresh SQLite Doctrine database has an unexpected table count'
-assert_equal 'Movary\DatabaseMigration\Version20270102120000' \
+assert_equal 'Movary\DatabaseMigration\Version20270102200000' \
     "$(query_sqlite doctrine-fresh.sqlite 'SELECT MAX(version) FROM doctrine_migration_versions')" \
     'Fresh SQLite database did not execute the latest Doctrine migration'
 
@@ -510,7 +512,7 @@ mysql_query movary_release "INSERT INTO user_auth_token (id, user_id, token, dev
 mysql_query movary_release "INSERT INTO server_setting (\`key\`, value) VALUES ('release-setting', 'preserved')"
 
 run_mysql_app_command movary_release database:migration:migrate
-assert_equal 'Movary\DatabaseMigration\Version20270102120000' \
+assert_equal 'Movary\DatabaseMigration\Version20270102200000' \
     "$(mysql_query movary_release 'SELECT MAX(version) FROM doctrine_migration_versions')" \
     'MySQL 0.73.1 fixture did not reach the latest Doctrine migration'
 assert_equal 'release-user|jellyfin-token' "$(mysql_query movary_release \
@@ -519,6 +521,8 @@ assert_equal 'release-user|jellyfin-token' "$(mysql_query movary_release \
 assert_equal '8|release-watch|release-location' "$(mysql_query movary_release \
     "SELECT CONCAT_WS('|', r.rating, w.comment, l.name) FROM movie_user_rating r INNER JOIN movie_user_watch_dates w ON w.movie_id = r.movie_id AND w.user_id = r.user_id INNER JOIN location l ON l.id = w.location_id WHERE r.movie_id = 1 AND r.user_id = 1")" \
     'MySQL 0.73.1 fixture did not preserve rating and watch data'
+assert_equal 0 "$(mysql_query movary_release 'SELECT is_public FROM location WHERE id = 1')" \
+    'MySQL 0.73.1 fixture did not default an existing location to private'
 assert_equal '3|3|1|1' "$(mysql_query movary_release \
     "SELECT CONCAT(COUNT(*), '|', SUM(plays), '|', COUNT(comment), '|', COUNT(location_id)) FROM movie_user_watch_dates WHERE movie_id = 1 AND user_id = 1")" \
     'MySQL did not expand three plays with metadata on only one play'
@@ -581,7 +585,7 @@ assert_equal 2 "$(mysql_query movary 'SELECT COUNT(*) FROM cache_trakt_user_movi
     'MySQL watched cache does not isolate identical Trakt IDs by user'
 
 run_mysql_app_command movary database:migration:migrate
-assert_equal 'Movary\DatabaseMigration\Version20270102120000' \
+assert_equal 'Movary\DatabaseMigration\Version20270102200000' \
     "$(mysql_query movary 'SELECT MAX(version) FROM doctrine_migration_versions')" \
     'MySQL legacy database did not record the latest Doctrine migration'
 run_mysql_app_command movary database:migration:migrate

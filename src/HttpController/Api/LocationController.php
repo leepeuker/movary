@@ -25,7 +25,7 @@ class LocationController
     {
         $userId = $this->requestMapper->mapUsernameFromRoute($request)->getId();
         $location = $this->locationRequestMapper->mapLocation($request);
-        $this->locationApi->createLocation($userId, $location['name'], $location['isCinema']);
+        $this->locationApi->createLocation($userId, $location['name'], $location['isCinema'], $location['isPublic'] ?? false);
 
         return Response::createNoContent();
     }
@@ -76,7 +76,7 @@ class LocationController
         }
 
         $data = $this->locationRequestMapper->mapLocation($request);
-        $this->locationApi->updateLocation($location->getId(), $data['name'], $data['isCinema']);
+        $this->locationApi->updateLocation($location->getId(), $data['name'], $data['isCinema'], $data['isPublic']);
 
         return Response::createNoContent();
     }

@@ -27,16 +27,21 @@ class LocationTest extends HttpTestCase
         self::assertCount(1, $locations);
         self::assertSame('Home', $locations[0]['name']);
         self::assertFalse($locations[0]['isCinema']);
+        self::assertFalse($locations[0]['isPublic']);
         $locationPath = $path . '/' . $locations[0]['id'];
 
         $this->http->get($locationPath, $headers)->assertStatus(200)->assertJsonSame($locations[0]);
-        $this->http->put($locationPath, ['name' => 'Cinema', 'isCinema' => true], $headers)
+        $this->http->put($locationPath, ['name' => 'Cinema', 'isCinema' => true, 'isPublic' => true], $headers)
             ->assertStatus(204);
         $this->http->get($locationPath, $headers)->assertJsonSame([
             'id' => $locations[0]['id'],
             'name' => 'Cinema',
             'isCinema' => true,
+            'isPublic' => true,
         ]);
+
+        $this->http->put($locationPath, ['name' => 'Cinema', 'isCinema' => false], $headers)->assertStatus(204);
+        self::assertTrue($this->http->get($locationPath, $headers)->json()['isPublic']);
 
         $this->http->request('DELETE', $locationPath, $headers)->assertStatus(204);
         $this->http->get($locationPath, $headers)->assertStatus(404);

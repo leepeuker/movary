@@ -28,8 +28,15 @@ class LocationRequestMapperTest extends TestCase
     public function testMapsLocation() : void
     {
         self::assertSame(
-            ['name' => 'Cinema', 'isCinema' => true],
+            ['name' => 'Cinema', 'isCinema' => true, 'isPublic' => null],
             $this->subject->mapLocation($this->createRequest('{"name":"Cinema","isCinema":true}')),
+        );
+    }
+
+    public function testMapsExplicitPublicFlag() : void
+    {
+        self::assertFalse(
+            $this->subject->mapLocation($this->createRequest('{"name":"Home","isCinema":false,"isPublic":false}'))['isPublic'],
         );
     }
 
@@ -60,6 +67,8 @@ class LocationRequestMapperTest extends TestCase
         yield 'blank name' => ['{"name":" ","isCinema":false}', 'name', 'must be a non-empty string'];
         yield 'missing cinema flag' => ['{"name":"Home"}', 'isCinema', 'must be a boolean'];
         yield 'invalid cinema flag' => ['{"name":"Home","isCinema":1}', 'isCinema', 'must be a boolean'];
+        yield 'invalid public flag' => ['{"name":"Home","isCinema":false,"isPublic":1}', 'isPublic', 'must be a boolean'];
+        yield 'null public flag' => ['{"name":"Home","isCinema":false,"isPublic":null}', 'isPublic', 'must be a boolean'];
     }
 
     private function createRequest(string $body) : Request
