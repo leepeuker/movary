@@ -153,9 +153,8 @@ class Authentication
         string $password,
         ?string $userTotpCode = null,
     ) : UserEntity {
-        $attemptId = $this->loginAttemptLimiter->reserveAttempt($email);
-
         $user = $this->repository->findUserByEmail($email);
+        $attemptId = $this->loginAttemptLimiter->reserveAttempt($email, $user?->getId());
 
         if ($user === null) {
             throw EmailNotFound::create();
@@ -172,7 +171,7 @@ class Authentication
 
         $totpUri = $this->userApi->findTotpUri($user->getId());
         if ($totpUri === null) {
-            $this->loginAttemptLimiter->resetAccountAttempts($email);
+            $this->loginAttemptLimiter->resetAccountAttempts($user->getId());
 
             return $user;
         }
@@ -187,7 +186,7 @@ class Authentication
             throw InvalidTotpCode::create();
         }
 
-        $this->loginAttemptLimiter->resetAccountAttempts($email);
+        $this->loginAttemptLimiter->resetAccountAttempts($user->getId());
 
         return $user;
     }

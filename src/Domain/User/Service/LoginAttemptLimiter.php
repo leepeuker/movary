@@ -15,13 +15,15 @@ class LoginAttemptLimiter
     ) {
     }
 
-    public function reserveAttempt(string $email) : int
+    public function reserveAttempt(string $email, ?int $userId) : int
     {
         $now = DateTime::create();
         $attemptLimit = $this->serverSettings->getLoginAttemptLimit();
         $windowInSeconds = $this->serverSettings->getLoginAttemptWindowInSeconds();
         $windowStart = $now->subSeconds($windowInSeconds);
-        $subjectHash = $this->hashSubject($this->normalizeEmail($email));
+        $subjectHash = $userId === null
+            ? hash('sha256', mb_strtolower(trim($email)))
+            : $this->hashAccountSubject($userId);
 
         $this->repository->deleteLoginAttemptsBefore($windowStart);
         // Reserve before verification so concurrent requests cannot all pass the limit check.
@@ -61,10 +63,10 @@ class LoginAttemptLimiter
         $this->repository->deleteAllLoginAttempts();
     }
 
-    public function resetAccountAttempts(string $email) : void
+    public function resetAccountAttempts(int $userId) : void
     {
         $this->repository->deleteLoginAttemptsForSubject(
-            $this->hashSubject($this->normalizeEmail($email)),
+            $this->hashAccountSubject($userId),
         );
     }
 
@@ -92,13 +94,9 @@ class LoginAttemptLimiter
         return max(1, $retryAfterSeconds);
     }
 
-    private function hashSubject(string $subject) : string
+    private function hashAccountSubject(int $userId) : string
     {
-        return hash('sha256', $subject);
-    }
-
-    private function normalizeEmail(string $email) : string
-    {
-        return mb_strtolower(trim($email));
+        // The uppercase prefix keeps account IDs distinct from lowercased email inputs.
+        return hash('sha256', 'ACCOUNT:' . $userId);
     }
 }

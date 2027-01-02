@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Movary\Domain\User\Service;
 
+use Movary\Domain\User\Exception\EmailNotFound;
 use Movary\Domain\User\Exception\EmailNotVerified;
 use Movary\Domain\User\Exception\InvalidPassword;
 use Movary\Domain\User\Exception\UserDisabled;
@@ -441,7 +442,7 @@ class AuthenticationTest extends TestCase
         $this->loginAttemptLimiterMock
             ->expects(self::once())
             ->method('reserveAttempt')
-            ->with('user@example.com')
+            ->with('user@example.com', 12)
             ->willReturn(1);
         $this->loginAttemptLimiterMock
             ->expects(self::never())
@@ -452,6 +453,25 @@ class AuthenticationTest extends TestCase
         $this->expectException(InvalidPassword::class);
 
         $this->subject->loginWebSession('user@example.com', 'wrong-password', false, 'agent');
+    }
+
+    public function testUnresolvedEmailIsRecordedForRateLimiting() : void
+    {
+        $this->userRepositoryMock
+            ->expects(self::once())
+            ->method('findUserByEmail')
+            ->with('unknown@example.com')
+            ->willReturn(null);
+        $this->loginAttemptLimiterMock
+            ->expects(self::once())
+            ->method('reserveAttempt')
+            ->with('unknown@example.com', null)
+            ->willReturn(1);
+        $this->userApiMock->expects(self::never())->method('isValidPassword');
+
+        $this->expectException(EmailNotFound::class);
+
+        $this->subject->loginWebSession('unknown@example.com', 'password', false, 'agent');
     }
 
     public function testRequiredVerificationRejectsUnverifiedEmailBeforeTotp() : void
@@ -545,12 +565,12 @@ class AuthenticationTest extends TestCase
         $this->loginAttemptLimiterMock
             ->expects(self::once())
             ->method('reserveAttempt')
-            ->with('user@example.com')
+            ->with('user@example.com', 12)
             ->willReturn(1);
         $this->loginAttemptLimiterMock
             ->expects(self::once())
             ->method('resetAccountAttempts')
-            ->with('user@example.com');
+            ->with(12);
 
         $this->subject->loginWebSession('user@example.com', 'password', false, 'agent');
 
