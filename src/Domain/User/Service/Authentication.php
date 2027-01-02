@@ -154,13 +154,15 @@ class Authentication
         ?string $userTotpCode = null,
     ) : UserEntity {
         $user = $this->repository->findUserByEmail($email);
-        $attemptId = $this->loginAttemptLimiter->reserveAttempt($email, $user?->getId());
+        $userId = $user?->getId();
+        $attemptId = $this->loginAttemptLimiter->reserveAttempt($email, $userId);
+        $isValidPassword = $this->userApi->isValidPassword($userId, $password);
 
         if ($user === null) {
             throw EmailNotFound::create();
         }
 
-        if ($this->userApi->isValidPassword($user->getId(), $password) === false) {
+        if ($isValidPassword === false) {
             throw InvalidPassword::create();
         }
         if ($this->emailVerificationPolicy->isRequired() === true && $user->isEmailVerified() === false) {

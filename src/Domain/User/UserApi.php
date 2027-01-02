@@ -18,6 +18,9 @@ use RuntimeException;
 
 class UserApi
 {
+    // Generated with PASSWORD_DEFAULT to match the hash settings used for new passwords.
+    private const string DUMMY_PASSWORD_HASH = '$2y$12$pGNUTPT67iKtrUC13.i6Qei/knARXqXSEw88gibOEN9CI9BpPzR6q';
+
     public function __construct(
         private readonly UserRepository $repository,
         private readonly Validator $userValidator,
@@ -298,15 +301,12 @@ class UserApi
         return $this->repository->isLocationsEnabled($userId);
     }
 
-    public function isValidPassword(int $userId, string $password) : bool
+    public function isValidPassword(?int $userId, string $password) : bool
     {
-        $passwordHash = $this->repository->findUserById($userId)?->getPasswordHash();
+        $passwordHash = $userId === null ? null : $this->repository->findUserById($userId)?->getPasswordHash();
+        $matches = password_verify($password, $passwordHash ?? self::DUMMY_PASSWORD_HASH);
 
-        if ($passwordHash === null) {
-            return false;
-        }
-
-        return password_verify($password, $passwordHash) === true;
+        return $passwordHash !== null && $matches;
     }
 
     public function regenerateEmbyWebhookId(int $userId) : string
