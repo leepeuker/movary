@@ -51,7 +51,7 @@ try {
     }
 
     if ($response->getStatusCode()->getCode() === 404 && $usesApiResponse === false) {
-        $response = $container->get(ErrorController::class)->renderNotFound($httpRequest);
+        $response = $container->get(ErrorController::class)->renderNotFound();
     }
 
 } catch (InvalidApiRequest $exception) {
