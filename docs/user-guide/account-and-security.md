@@ -41,6 +41,7 @@ To enable two-factor authentication:
 4. Enter the six-digit authentication code to confirm the setup.
 
 Future sign-ins require a current code from the authenticator application in addition to the email address and password.
+Each code can be used for one sign-in. If you have just signed in on another device, wait for the authenticator app to show the next code.
 
 To remove this requirement, return to the same page and select **Disable Two-Factor Authentication**.
 

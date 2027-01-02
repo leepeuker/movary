@@ -223,6 +223,11 @@ class UserApi
         return $this->repository->findTOTPUri($userId);
     }
 
+    public function consumeTotpTimeStep(int $userId, string $totpUri, int $timeStep) : bool
+    {
+        return $this->repository->consumeTotpTimeStep($userId, $totpUri, $timeStep);
+    }
+
     public function findTraktClientId(int $userId) : ?string
     {
         return $this->repository->findTraktClientId($userId);

@@ -1609,16 +1609,23 @@ class UserRepository
         );
     }
 
+    public function consumeTotpTimeStep(int $userId, string $totpUri, int $timeStep) : bool
+    {
+        // Compare the exact verified URI even if the database collation ignores case.
+        return $this->dbConnection->executeStatement(
+            'UPDATE `user` SET totp_last_used_step = ? WHERE id = ? AND HEX(totp_uri) = HEX(?) '
+            . 'AND (totp_last_used_step IS NULL OR totp_last_used_step < ?)',
+            [$timeStep, $userId, $totpUri, $timeStep],
+        ) === 1;
+    }
+
     public function updateTotpUri(int $userId, ?string $totpUri) : void
     {
-        $this->dbConnection->update(
-            'user',
-            [
-                'totp_uri' => $totpUri,
-            ],
-            [
-                'id' => $userId,
-            ],
+        $this->dbConnection->executeStatement(
+            'UPDATE `user` SET '
+            . 'totp_last_used_step = CASE WHEN totp_uri IS NOT NULL AND HEX(totp_uri) = HEX(?) THEN totp_last_used_step ELSE NULL END, '
+            . 'totp_uri = ? WHERE id = ?',
+            [$totpUri, $totpUri, $userId],
         );
     }
 

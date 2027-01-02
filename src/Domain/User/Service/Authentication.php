@@ -182,7 +182,7 @@ class Authentication
             throw MissingTotpCode::create();
         }
 
-        if ($this->twoFactorAuthenticationApi->verifyTotpUri($user->getId(), $userTotpCode) === false) {
+        if ($this->twoFactorAuthenticationApi->verifyAndConsumeTotp($user->getId(), $userTotpCode, $totpUri) === false) {
             throw InvalidTotpCode::create();
         }
 

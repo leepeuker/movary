@@ -5,7 +5,7 @@ namespace Tests\Unit\Movary\Domain\User\Service;
 use Movary\Domain\User\Service\TwoFactorAuthenticationApi;
 use Movary\Domain\User\Service\TwoFactorAuthenticationFactory;
 use Movary\Domain\User\UserApi;
-use OTPHP\OTPInterface;
+use OTPHP\TOTPInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -17,7 +17,7 @@ class TwoFactorAuthenticationApiTest extends TestCase
     {
         $userApi = $this->createStub(UserApi::class);
         $factory = $this->createMock(TwoFactorAuthenticationFactory::class);
-        $totp = $this->createMock(OTPInterface::class);
+        $totp = $this->createMock(TOTPInterface::class);
         $factory
             ->expects(self::once())
             ->method('createOtpFromProvisioningUri')
