@@ -16,6 +16,7 @@ class MovieHistoryLocationEntityTest extends TestCase
             'user_id' => '12',
             'name' => 'Cinema',
             'is_cinema' => '1',
+            'is_public' => '1',
             'plays' => '23',
         ]);
 
@@ -23,10 +24,11 @@ class MovieHistoryLocationEntityTest extends TestCase
         self::assertSame(12, $location->getUserId());
         self::assertSame('Cinema', $location->getName());
         self::assertTrue($location->isCinema());
+        self::assertTrue($location->isPublic());
         self::assertSame(23, $location->getPlays());
     }
 
-    public function testDefaultsPlaysToZero() : void
+    public function testDefaultsToPrivateWithNoPlays() : void
     {
         $location = MovieHistoryLocationEntity::createFromArray([
             'id' => '7',
@@ -35,6 +37,7 @@ class MovieHistoryLocationEntityTest extends TestCase
             'is_cinema' => '0',
         ]);
 
+        self::assertFalse($location->isPublic());
         self::assertSame(0, $location->getPlays());
     }
 }

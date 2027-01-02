@@ -51,7 +51,7 @@ class LocationControllerTest extends TestCase
 
         $response = $this->subject->getLocations($this->createRequest());
 
-        self::assertSame('{"locations":[{"id":12,"name":"Home","isCinema":false}]}', $response->getBody());
+        self::assertSame('{"locations":[{"id":12,"name":"Home","isCinema":false,"isPublic":false}]}', $response->getBody());
         self::assertContainsEquals(Header::createCacheControlNoStore(), $response->getHeaders());
     }
 
@@ -59,9 +59,9 @@ class LocationControllerTest extends TestCase
     {
         $request = $this->createRequest();
         $this->locationRequestMapper->expects(self::once())->method('mapLocation')->with($request)->willReturn(
-            ['name' => 'Cinema', 'isCinema' => true],
+            ['name' => 'Cinema', 'isCinema' => true, 'isPublic' => true],
         );
-        $this->locationApi->expects(self::once())->method('createLocation')->with(34, 'Cinema', true);
+        $this->locationApi->expects(self::once())->method('createLocation')->with(34, 'Cinema', true, true);
 
         self::assertSame(204, $this->subject->createLocation($request)->getStatusCode()->getCode());
     }

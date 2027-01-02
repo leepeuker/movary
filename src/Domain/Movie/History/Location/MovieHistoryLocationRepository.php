@@ -11,7 +11,7 @@ class MovieHistoryLocationRepository
     {
     }
 
-    public function createLocation(int $userId, string $name, bool $isCinema) : void
+    public function createLocation(int $userId, string $name, bool $isCinema, bool $isPublic = false) : void
     {
         $timestamp = DateTime::create();
 
@@ -21,6 +21,7 @@ class MovieHistoryLocationRepository
                 'user_id' => $userId,
                 'name' => $name,
                 'is_cinema' => (int)$isCinema,
+                'is_public' => (int)$isPublic,
                 'created_at' => (string)$timestamp,
                 'updated_at' => (string)$timestamp,
             ],
@@ -96,15 +97,20 @@ class MovieHistoryLocationRepository
         return MovieHistoryLocationEntityList::createFromArray($data);
     }
 
-    public function updateLocation(int $locationId, string $name, bool $isCinema) : void
+    public function updateLocation(int $locationId, string $name, bool $isCinema, ?bool $isPublic = null) : void
     {
+        $changes = [
+            'name' => $name,
+            'is_cinema' => (int)$isCinema,
+            'updated_at' => (string)DateTime::create(),
+        ];
+        if ($isPublic !== null) {
+            $changes['is_public'] = (int)$isPublic;
+        }
+
         $this->dbConnection->update(
             'location',
-            [
-                'name' => $name,
-                'is_cinema' => (int)$isCinema,
-                'updated_at' => (string)DateTime::create(),
-            ],
+            $changes,
             [
                 'id' => $locationId,
             ],

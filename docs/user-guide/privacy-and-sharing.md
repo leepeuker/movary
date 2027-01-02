@@ -9,7 +9,7 @@ Open **Settings → Account → General**, select a value under **Privacy**, and
 | Setting | Who can view your user data |
 |:--------|:----------------------------|
 | Not visible | Only you while signed in to your account. |
-| Visible to users | You and other signed-in Movary users. |
+| Visible to users (default for new accounts) | You and other signed-in Movary users. |
 | Visible to everyone | Signed-in users and visitors who are not signed in. |
 
 The Admin role does not override **Not visible**; another administrator cannot view a private user page merely because they are an administrator.
@@ -25,6 +25,8 @@ The privacy check applies to pages below `/users/<username>/`, including:
 - Your movie reviews.
 
 It also applies when the API reads a user's history, watchlist, played movies, or movie reviews. API operations that change data still require a personal token belonging to that user.
+
+Locations follow this setting by default. To keep an individual location visible only to you, set it to **Only me**. See [Location visibility](locations.md#location-visibility).
 
 An API client can list visible usernames with `GET /api/v1/users`. The response includes accounts visible to signed-in users and the token owner's own account, even if it is set to **Not visible**. It does not include other private accounts. See the [OpenAPI specification](../openapi.json) for the response format.
 

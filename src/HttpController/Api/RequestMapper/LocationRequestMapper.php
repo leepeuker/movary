@@ -11,7 +11,7 @@ class LocationRequestMapper
     {
     }
 
-    /** @return array{name: string, isCinema: bool} */
+    /** @return array{name: string, isCinema: bool, isPublic: null|bool} */
     public function mapLocation(Request $request) : array
     {
         $data = $this->requestMapper->mapJsonObject($request);
@@ -23,6 +23,7 @@ class LocationRequestMapper
         return [
             'name' => $name,
             'isCinema' => $this->mapRequiredBoolean($data, 'isCinema'),
+            'isPublic' => array_key_exists('isPublic', $data) ? $this->mapRequiredBoolean($data, 'isPublic') : null,
         ];
     }
 

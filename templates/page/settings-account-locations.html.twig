@@ -61,14 +61,16 @@
                         <tr>
                             <th scope="col">Location</th>
                             <th scope="col">Cinema</th>
+                            <th scope="col">Public</th>
                             <th scope="col">Plays</th>
                         </tr>
                         </thead>
                         <tbody>
                         {% for location in locations %}
-                            <tr data-id="{{ location.id }}" data-is-cinema="{{ location.isCinema ? 'true' : 'false' }}" style="cursor: pointer">
+                            <tr data-id="{{ location.id }}" data-is-cinema="{{ location.isCinema ? 'true' : 'false' }}" data-is-public="{{ location.isPublic ? 'true' : 'false' }}" style="cursor: pointer">
                                 <td>{{ location.name }}</td>
                                 <td>{{ location.isCinema ? 'Yes' : 'No' }}</td>
+                                <td>{{ location.isPublic ? 'Yes' : 'No' }}</td>
                                 <td>{{ location.plays }}</td>
                             </tr>
                         {% endfor %}

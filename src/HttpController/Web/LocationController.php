@@ -22,11 +22,15 @@ class LocationController
     {
         $currentUserId = $this->authenticationService->requireWebSession()->getUserId();
         $requestData = Json::decode($request->getBody());
+        if (array_key_exists('isPublic', $requestData) && is_bool($requestData['isPublic']) === false) {
+            return Response::createBadRequest('isPublic must be a boolean');
+        }
 
         $this->locationApi->createLocation(
             $currentUserId,
             $requestData['name'],
             empty($requestData['isCinema']) === false,
+            $requestData['isPublic'] ?? false,
         );
 
         return Response::createOk();
@@ -90,10 +94,15 @@ class LocationController
             return Response::createForbidden();
         }
 
+        if (array_key_exists('isPublic', $requestData) && is_bool($requestData['isPublic']) === false) {
+            return Response::createBadRequest('isPublic must be a boolean');
+        }
+
         $this->locationApi->updateLocation(
             $locationId,
             $requestData['name'],
             (bool)$requestData['isCinema'],
+            $requestData['isPublic'] ?? null,
         );
 
         return Response::createOk();
