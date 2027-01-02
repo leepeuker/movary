@@ -29,7 +29,6 @@ function search() {
     let searchMinUserRating = searchMinUserRatingSelect.value
     let searchMaxUserRating = searchMaxUserRatingSelect.value
     let searchTerm = document.getElementById('searchTermInput').value
-    let searchLocation = searchLocationSelect.value
 
     let getParameters = '?'
 
@@ -44,7 +43,9 @@ function search() {
     if (searchTerm != '') {
         getParameters += '&s=' + searchTerm
     }
-    getParameters += '&loc=' + searchLocation
+    if (searchLocationSelect !== null) {
+        getParameters += '&loc=' + searchLocationSelect.value
+    }
     getParameters += '&ur=' + searchUserRating
     if (searchUserRating === '1') {
         getParameters += '&minur=' + searchMinUserRating
@@ -67,7 +68,9 @@ function resetSearchOptions() {
     searchMaxUserRatingSelect.value = ''
     searchProductionCountrySelect.value = ''
     searchPerPageSelect.value = '24'
-    searchLocationSelect.value = ''
+    if (searchLocationSelect !== null) {
+        searchLocationSelect.value = ''
+    }
 
     updateListPagePreferenceButtons()
 }

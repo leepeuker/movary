@@ -27,6 +27,11 @@ class MoviesController
     public function renderPage(Request $request) : Response
     {
         $requestData = $this->moviesRequestMapper->mapRenderPageRequest($request);
+        $viewer = $this->currentWebUser->findUser();
+        $canFilterByLocation = $viewer !== null
+            && $viewer->getId() === $requestData->getUserId()
+            && $viewer->hasLocationsEnabled();
+        $locationId = $canFilterByLocation ? $requestData->getLocationId() : null;
 
         $uniqueMovies = $this->movieApi->fetchUniqueWatchedMoviesPaginated(
             $requestData->getUserId(),
@@ -41,9 +46,9 @@ class MoviesController
             $requestData->hasUserRating(),
             $requestData->getUserRatingMin(),
             $requestData->getUserRatingMax(),
-            $requestData->getLocationId(),
+            $locationId,
             $requestData->getProductionCountryCode(),
-            $this->currentWebUser->findUser()?->getMovieTitleDisplay(),
+            $viewer?->getMovieTitleDisplay(),
         );
 
         $watchedMoviesCount = $this->movieApi->fetchUniqueWatchedMoviesCount(
@@ -55,7 +60,7 @@ class MoviesController
             $requestData->hasUserRating(),
             $requestData->getUserRatingMin(),
             $requestData->getUserRatingMax(),
-            $requestData->getLocationId(),
+            $locationId,
             $requestData->getProductionCountryCode(),
         );
         $paginationElements = $this->paginationElementsCalculator->createPaginationElements($watchedMoviesCount, $requestData->getLimit(), $requestData->getPage());
@@ -73,13 +78,14 @@ class MoviesController
                 'releaseYear' => (string)$requestData->getReleaseYear(),
                 'language' => (string)$requestData->getLanguage(),
                 'genre' => (string)$requestData->getGenre(),
-                'locationId' => $requestData->getLocationId(),
+                'locationId' => $locationId,
+                'canFilterByLocation' => $canFilterByLocation,
                 'productionCountryCode' => $requestData->getProductionCountryCode(),
                 'uniqueReleaseYears' => $this->movieApi->fetchUniqueMovieReleaseYears($requestData->getUserId()),
                 'uniqueProductionCountries' => $this->movieApi->fetchUniqueProductionCountries($requestData->getUserId()),
                 'uniqueLanguages' => $this->movieApi->fetchUniqueMovieLanguages($requestData->getUserId()),
                 'uniqueGenres' => $this->movieApi->fetchUniqueMovieGenres($requestData->getUserId()),
-                'uniqueLocations' => $this->movieApi->fetchUniqueLocations($requestData->getUserId()),
+                'uniqueLocations' => $canFilterByLocation ? $this->movieApi->fetchUniqueLocations($requestData->getUserId()) : [],
                 'hasUserRating' => $requestData->hasUserRating(),
                 'minUserRating' => $requestData->getUserRatingMin(),
                 'maxUserRating' => $requestData->getUserRatingMax(),
