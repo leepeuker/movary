@@ -352,7 +352,10 @@ assert_equal 1 "$(query_sqlite null-genre.sqlite "SELECT COUNT(*) FROM pragma_ta
     'SQLite did not add the person profile override column'
 assert_equal 6 "$(query_sqlite null-genre.sqlite "SELECT COUNT(*) FROM pragma_table_info('person') WHERE name IN ('facebook_id', 'instagram_id', 'tiktok_id', 'twitter_id', 'youtube_id', 'wikidata_id')")" \
     'SQLite did not add the person external ID columns'
-# Roll back the newer TOTP migration before checking the earlier person migrations.
+run_sqlite_app_command null-genre.sqlite database:migration:rollback >/dev/null
+assert_equal 0 "$(query_sqlite null-genre.sqlite "SELECT COUNT(*) FROM pragma_table_info('location') WHERE name = 'is_public'")" \
+    'SQLite retained the location sharing column after rollback'
+# Roll back the TOTP migration before checking the earlier person migrations.
 run_sqlite_app_command null-genre.sqlite database:migration:rollback >/dev/null
 run_sqlite_app_command null-genre.sqlite database:migration:rollback >/dev/null
 assert_equal 0 "$(query_sqlite null-genre.sqlite "SELECT COUNT(*) FROM pragma_table_info('person') WHERE name IN ('facebook_id', 'instagram_id', 'tiktok_id', 'twitter_id', 'youtube_id', 'wikidata_id')")" \
@@ -616,7 +619,10 @@ assert_equal 1 "$(mysql_query movary "SELECT COUNT(*) FROM information_schema.CO
     'MySQL did not add the person profile override column'
 assert_equal 6 "$(mysql_query movary "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'person' AND COLUMN_NAME IN ('facebook_id', 'instagram_id', 'tiktok_id', 'twitter_id', 'youtube_id', 'wikidata_id')")" \
     'MySQL did not add the person external ID columns'
-# Roll back the newer TOTP migration before checking the earlier person migrations.
+run_mysql_app_command movary database:migration:rollback >/dev/null
+assert_equal 0 "$(mysql_query movary "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'location' AND COLUMN_NAME = 'is_public'")" \
+    'MySQL retained the location sharing column after rollback'
+# Roll back the TOTP migration before checking the earlier person migrations.
 run_mysql_app_command movary database:migration:rollback >/dev/null
 run_mysql_app_command movary database:migration:rollback >/dev/null
 assert_equal 0 "$(mysql_query movary "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'person' AND COLUMN_NAME IN ('facebook_id', 'instagram_id', 'tiktok_id', 'twitter_id', 'youtube_id', 'wikidata_id')")" \
