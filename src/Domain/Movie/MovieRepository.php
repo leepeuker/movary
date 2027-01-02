@@ -15,7 +15,6 @@ use Movary\ValueObject\PersonalRating;
 use Movary\ValueObject\SortOrder;
 use Movary\ValueObject\Year;
 use RuntimeException;
-use Traversable;
 
 class MovieRepository
 {
@@ -239,11 +238,11 @@ class MovieRepository
         return [$conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions), $parameters];
     }
 
-    public function fetchAllOrderedByLastUpdatedAtTmdbAsc(
+    public function fetchTmdbSyncCandidates(
         ?int $limit = null,
         ?array $ids = null,
         bool $onlyNeverSynced = false,
-    ) : Traversable
+    ) : array
     {
         $filters = [];
 
@@ -257,13 +256,14 @@ class MovieRepository
         }
 
         $whereQuery = count($filters) > 0 ? 'WHERE ' . implode(' AND ', $filters) . ' ' : '';
-        $query = "SELECT * FROM `movie` {$whereQuery}ORDER BY updated_at_tmdb, created_at";
+        $query = "SELECT id, tmdb_id, updated_at_tmdb FROM `movie` {$whereQuery}ORDER BY updated_at_tmdb, created_at";
 
         if ($limit !== null) {
             $query .= ' LIMIT ' . $limit;
         }
 
-        return $this->dbConnection->executeQuery($query, $ids ?? [])->iterateAssociative();
+        // Finish reading the candidate list before sync starts making network requests.
+        return $this->dbConnection->fetchAllAssociative($query, $ids ?? []);
     }
 
     public function fetchAveragePersonalRating(int $userId) : float
