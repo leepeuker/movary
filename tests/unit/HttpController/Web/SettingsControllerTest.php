@@ -469,8 +469,9 @@ class SettingsControllerTest extends TestCase
                 return 'account data';
             });
 
-        $this->subject->renderDataAccountPage();
-        $this->subject->renderDataAccountPage();
+        $request = $this->createStub(Request::class);
+        $this->subject->renderDataAccountPage($request);
+        $this->subject->renderDataAccountPage($request);
     }
 
     #[DataProvider('provideFailureMessages')]
@@ -496,6 +497,7 @@ class SettingsControllerTest extends TestCase
             ->willReturnCallback(static function (string $template, array $data) use ($importType, &$renderCount) : string {
                 self::assertSame('page/settings-account-data.html.twig', $template);
                 self::assertSame($renderCount === 0 ? $importType : null, $data['importHistoryError']);
+                self::assertSame($renderCount === 0 ? 3 : false, $data['importStoppedAtRecord']);
                 self::assertFalse($data['importHistorySuccessful']);
                 self::assertFalse($data['importRatingsSuccessful']);
                 self::assertFalse($data['importWatchlistSuccessful']);
@@ -504,8 +506,10 @@ class SettingsControllerTest extends TestCase
                 return 'account data';
             });
 
-        $this->subject->renderDataAccountPage();
-        $this->subject->renderDataAccountPage();
+        $request = $this->createStub(Request::class);
+        $request->method('getGetParameters')->willReturn(['importStoppedAtRecord' => '3']);
+        $this->subject->renderDataAccountPage($request);
+        $this->subject->renderDataAccountPage($request);
     }
 
     #[DataProvider('provideLetterboxdMessages')]
