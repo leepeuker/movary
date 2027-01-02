@@ -216,7 +216,7 @@ class SettingsController
         );
     }
 
-    public function renderDataAccountPage() : Response
+    public function renderDataAccountPage(Request $request) : Response
     {
         $importHistoryError = match (true) {
             $this->flashMessageService->consume(FlashMessage::IMPORT_HISTORY_FAILED) => 'history',
@@ -225,6 +225,11 @@ class SettingsController
             $this->flashMessageService->consume(FlashMessage::IMPORT_WATCHLIST_FAILED) => 'watchlist',
             default => null,
         };
+        $importStoppedAtRecord = $importHistoryError === null ? false : filter_var(
+            $request->getGetParameters()['importStoppedAtRecord'] ?? null,
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 2]],
+        );
 
         $user = $this->currentWebUser->requireUser();
 
@@ -245,6 +250,7 @@ class SettingsController
                     FlashMessage::IMPORT_WATCHLIST_SUCCESSFUL,
                 ),
                 'importHistoryError' => $importHistoryError,
+                'importStoppedAtRecord' => $importStoppedAtRecord,
             ]),
         );
     }

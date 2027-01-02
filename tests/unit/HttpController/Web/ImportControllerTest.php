@@ -7,6 +7,7 @@ use Movary\Domain\User\ValueObject\AuthenticatedUser;
 use Movary\Domain\User\ValueObject\CredentialType;
 use Movary\HttpController\Web\ImportController;
 use Movary\Service\ApplicationUrlService;
+use Movary\Service\CsvImportMovieException;
 use Movary\Service\FlashMessage\FlashMessage;
 use Movary\Service\FlashMessage\FlashMessageService;
 use Movary\Service\ImportService;
@@ -103,6 +104,29 @@ class ImportControllerTest extends TestCase
         $response = $this->subject->handleCsvImport($request);
 
         self::assertEquals(StatusCode::createSeeOther(), $response->getStatusCode());
+    }
+
+    public function testUnresolvedMovieAddsRecordNumberToFailureRedirect() : void
+    {
+        $request = $this->createRequest('history', ['history' => ['tmp_name' => '/tmp/import.csv']]);
+        $this->authenticationMock->method('requireWebSession')->willReturn(AuthenticatedUser::create(42, CredentialType::WEB_SESSION));
+        $this->importServiceMock
+            ->expects(self::once())
+            ->method('importHistory')
+            ->with(42, '/tmp/import.csv')
+            ->willThrowException(new CsvImportMovieException(3));
+        $this->flashMessageServiceMock->expects(self::once())->method('add')->with(FlashMessage::IMPORT_HISTORY_FAILED);
+        $this->loggerMock->expects(self::once())->method('error');
+        $this->urlServiceMock
+            ->expects(self::once())
+            ->method('createApplicationUrl')
+            ->with(self::callback(static fn(RelativeUrl $url) => (string)$url === '/settings/account/data?importStoppedAtRecord=3'))
+            ->willReturn('/movary/settings/account/data?importStoppedAtRecord=3');
+
+        $response = $this->subject->handleCsvImport($request);
+
+        self::assertEquals(StatusCode::createSeeOther(), $response->getStatusCode());
+        self::assertSame('Location: /movary/settings/account/data?importStoppedAtRecord=3', (string)$response->getHeaders()[0]);
     }
 
     /** @return iterable<string, array{string, string, FlashMessage}> */

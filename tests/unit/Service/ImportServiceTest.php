@@ -2,6 +2,9 @@
 
 namespace Tests\Unit\Movary\Service;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Movary\Api\Tmdb\Dto\TmdbMovie;
+use Movary\Api\Tmdb\TmdbApi;
 use Movary\Domain\Movie\History\Location\MovieHistoryLocationApi;
 use Movary\Domain\Movie\MovieApi;
 use Movary\Domain\Movie\MovieEntity;
@@ -9,12 +12,15 @@ use Movary\Domain\Movie\Review\MovieReviewApi;
 use Movary\Domain\Movie\Watchlist\MovieWatchlistApi;
 use Movary\JobQueue\JobQueueApi;
 use Movary\JobQueue\JobQueueScheduler;
+use Movary\Service\CsvImportMovieException;
 use Movary\Service\ImportService;
 use Movary\ValueObject\Date;
 use Movary\ValueObject\DateTime;
 use Movary\ValueObject\JobStatus;
+use Movary\ValueObject\PersonalRating;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 #[CoversClass(ImportService::class)]
 class ImportServiceTest extends TestCase
@@ -54,6 +60,7 @@ class ImportServiceTest extends TestCase
             new JobQueueScheduler($this->createStub(JobQueueApi::class), false),
             $this->createStub(MovieReviewApi::class),
             $locationApi,
+            $this->createStub(TmdbApi::class),
         );
 
         try {
@@ -102,6 +109,7 @@ class ImportServiceTest extends TestCase
             new JobQueueScheduler($this->createStub(JobQueueApi::class), false),
             $reviewApi,
             $this->createStub(MovieHistoryLocationApi::class),
+            $this->createStub(TmdbApi::class),
         );
 
         try {
@@ -124,21 +132,28 @@ class ImportServiceTest extends TestCase
         $jobQueueApi = $this->createMock(JobQueueApi::class);
         $jobQueueApi->expects(self::never())->method('addTmdbMovieSyncJob');
         $jobQueueScheduler = new JobQueueScheduler($jobQueueApi, false);
+        $tmdbApi = $this->createMock(TmdbApi::class);
+        $tmdbApi->expects(self::never())->method('fetchMovieDetails');
         $subject = new ImportService(
             $movieApi,
             $this->createStub(MovieWatchlistApi::class),
             $jobQueueScheduler,
             $this->createStub(MovieReviewApi::class),
             $this->createStub(MovieHistoryLocationApi::class),
+            $tmdbApi,
         );
 
-        self::assertSame($movie, $subject->findOrCreateMovie(123, 'Movie', 'tt123'));
+        self::assertSame($movie, $subject->findOrCreateMovie(123));
 
         unset($subject, $jobQueueScheduler);
     }
 
-    public function testFindOrCreateMovieSchedulesTmdbSyncForNewMovie() : void
+    public function testImportRatingsUsesTmdbMetadataForNewMovieAndSchedulesSync() : void
     {
+        $importPath = tempnam(sys_get_temp_dir(), 'movary-rating-import-');
+        self::assertIsString($importPath);
+        file_put_contents($importPath, "title,tmdbId,imdbId,userRating\nCSV title,123,tt999,8\n");
+
         $movie = $this->createStub(MovieEntity::class);
         $movie->method('getId')->willReturn(42);
         $movie->method('getUpdatedAtTmdb')->willReturn(null);
@@ -150,6 +165,17 @@ class ImportServiceTest extends TestCase
             ->method('create')
             ->with('Movie', 123, null, null, null, null, null, null, null, null, null, null, 'tt123')
             ->willReturn($movie);
+        $movieApi
+            ->expects(self::once())
+            ->method('updateUserRating')
+            ->with(42, 7, self::equalTo(PersonalRating::create(8)));
+
+        $details = $this->createStub(TmdbMovie::class);
+        $details->method('getId')->willReturn(123);
+        $details->method('getTitle')->willReturn('Movie');
+        $details->method('getImdbId')->willReturn('tt123');
+        $tmdbApi = $this->createMock(TmdbApi::class);
+        $tmdbApi->expects(self::once())->method('fetchMovieDetails')->with(123)->willReturn($details);
 
         $jobQueueApi = $this->createMock(JobQueueApi::class);
         $jobQueueApi
@@ -167,10 +193,87 @@ class ImportServiceTest extends TestCase
             $jobQueueScheduler,
             $this->createStub(MovieReviewApi::class),
             $this->createStub(MovieHistoryLocationApi::class),
+            $tmdbApi,
         );
 
-        self::assertSame($movie, $subject->findOrCreateMovie(123, 'Movie', 'tt123'));
+        try {
+            $subject->importRatings(7, $importPath);
+        } finally {
+            unlink($importPath);
+            unset($subject, $jobQueueScheduler);
+        }
+    }
 
-        unset($subject, $jobQueueScheduler);
+    public function testImportStopsAtUnresolvedMovieAndPreservesEarlierRatings() : void
+    {
+        $importPath = tempnam(sys_get_temp_dir(), 'movary-rating-import-');
+        self::assertIsString($importPath);
+        file_put_contents(
+            $importPath,
+            "title,tmdbId,imdbId,userRating\nFirst,123,,8\nSecond,124,,6\nThird,125,,7\n",
+        );
+
+        $movie = $this->createStub(MovieEntity::class);
+        $movie->method('getId')->willReturn(42);
+        $movie->method('getUpdatedAtTmdb')->willReturn(DateTime::create());
+        $movieApi = $this->createMock(MovieApi::class);
+        $movieApi->expects(self::exactly(2))->method('findByTmdbId')->willReturnMap([[123, $movie], [124, null]]);
+        $movieApi->expects(self::never())->method('create');
+        $movieApi->expects(self::once())->method('updateUserRating')->with(42, 7, self::equalTo(PersonalRating::create(8)));
+        $tmdbApi = $this->createMock(TmdbApi::class);
+        $tmdbApi->expects(self::once())->method('fetchMovieDetails')->with(124)->willThrowException(new RuntimeException());
+        $subject = new ImportService(
+            $movieApi,
+            $this->createStub(MovieWatchlistApi::class),
+            new JobQueueScheduler($this->createStub(JobQueueApi::class), false),
+            $this->createStub(MovieReviewApi::class),
+            $this->createStub(MovieHistoryLocationApi::class),
+            $tmdbApi,
+        );
+
+        $this->expectException(CsvImportMovieException::class);
+        $this->expectExceptionMessage('Could not resolve the movie at CSV record 3');
+
+        try {
+            $subject->importRatings(7, $importPath);
+        } finally {
+            unlink($importPath);
+        }
+    }
+
+    public function testFindOrCreateMoviePropagatesConflictWhenRequestedMovieWasNotCreated() : void
+    {
+        $details = $this->createStub(TmdbMovie::class);
+        $details->method('getId')->willReturn(123);
+        $details->method('getTitle')->willReturn('Movie');
+        $details->method('getImdbId')->willReturn('tt123');
+        $tmdbApi = $this->createMock(TmdbApi::class);
+        $tmdbApi->expects(self::once())->method('fetchMovieDetails')->with(123)->willReturn($details);
+
+        $movieApi = $this->createMock(MovieApi::class);
+        $movieApi->expects(self::exactly(2))->method('findByTmdbId')->with(123)->willReturn(null);
+        $movieApi
+            ->expects(self::once())
+            ->method('create')
+            ->willThrowException($this->createStub(UniqueConstraintViolationException::class));
+        $jobQueueApi = $this->createMock(JobQueueApi::class);
+        $jobQueueApi->expects(self::never())->method('addTmdbMovieSyncJob');
+        $jobQueueScheduler = new JobQueueScheduler($jobQueueApi, false);
+        $subject = new ImportService(
+            $movieApi,
+            $this->createStub(MovieWatchlistApi::class),
+            $jobQueueScheduler,
+            $this->createStub(MovieReviewApi::class),
+            $this->createStub(MovieHistoryLocationApi::class),
+            $tmdbApi,
+        );
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        try {
+            $subject->findOrCreateMovie(123);
+        } finally {
+            unset($subject, $jobQueueScheduler);
+        }
     }
 }

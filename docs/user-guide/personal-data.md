@@ -23,7 +23,9 @@ The same page accepts history, ratings, reviews, and watchlist CSV files. Movary
 
 Imports process rows into the data already present in your account; they do not first clear or replace all existing data. Importing history adds one play per CSV row. Export your current data before a large import so you retain a separate copy.
 
-Movies not already known to the installation are created from the identifiers and titles in the file. Movary then schedules TMDB metadata synchronization for them.
+Movary matches movies by the TMDB ID in the file. For a new movie, it retrieves the title and IMDb ID from TMDB before creating the shared movie record, then schedules the remaining metadata synchronization.
+
+If Movary cannot resolve a movie, the import stops and reports the CSV record number, counting the header as record 1. Earlier records remain imported. If you retry a history import, include only the records that have yet to be imported to avoid duplicate plays.
 
 For imports from another service, use its integration page and guide when available, such as [Letterboxd](../features/letterboxd.md), [Netflix](../features/netflix.md), or [Trakt](../features/trakt.md).
 

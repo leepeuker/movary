@@ -4,6 +4,7 @@ namespace Movary\HttpController\Web;
 
 use Movary\Domain\User\Service\Authentication;
 use Movary\Service\ApplicationUrlService;
+use Movary\Service\CsvImportMovieException;
 use Movary\Service\FlashMessage\FlashMessage;
 use Movary\Service\FlashMessage\FlashMessageService;
 use Movary\Service\ImportService;
@@ -32,6 +33,7 @@ class ImportController
         $userId = $this->authenticationService->requireWebSession()->getUserId();
         $exportType = $request->getRouteParameters()['exportType'];
         $fileParameters = $request->getFileParameters();
+        $redirectPath = '/settings/account/data';
 
         try {
             match ($exportType) {
@@ -48,9 +50,12 @@ class ImportController
             if ($failureMessage !== null) {
                 $this->flashMessageService->add($failureMessage);
             }
+            if ($t instanceof CsvImportMovieException) {
+                $redirectPath .= '?importStoppedAtRecord=' . $t->getRecordNumber();
+            }
         }
 
-        $redirectUrl = $this->urlService->createApplicationUrl(RelativeUrl::create('/settings/account/data'));
+        $redirectUrl = $this->urlService->createApplicationUrl(RelativeUrl::create($redirectPath));
 
         return Response::create(
             StatusCode::createSeeOther(),

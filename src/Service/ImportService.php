@@ -2,7 +2,9 @@
 
 namespace Movary\Service;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use League\Csv\Reader;
+use Movary\Api\Tmdb\TmdbApi;
 use Movary\Domain\Movie\History\Location\MovieHistoryLocationApi;
 use Movary\Domain\Movie\MovieApi;
 use Movary\Domain\Movie\MovieEntity;
@@ -13,6 +15,7 @@ use Movary\ValueObject\Date;
 use Movary\ValueObject\DateTime;
 use Movary\ValueObject\PersonalRating;
 use RuntimeException;
+use Throwable;
 
 class ImportService
 {
@@ -22,19 +25,16 @@ class ImportService
         private readonly JobQueueScheduler $jobQueueScheduler,
         private readonly MovieReviewApi $reviewApi,
         private readonly MovieHistoryLocationApi $locationApi,
+        private readonly TmdbApi $tmdbApi,
     ) {
     }
 
-    public function findOrCreateMovie(int $tmdbId, string $title, ?string $imdbId) : MovieEntity
+    public function findOrCreateMovie(int $tmdbId) : MovieEntity
     {
         $movie = $this->movieApi->findByTmdbId($tmdbId);
 
         if ($movie === null) {
-            $movie = $this->movieApi->create(
-                title: $title,
-                tmdbId: $tmdbId,
-                imdbId: $imdbId,
-            );
+            $movie = $this->createMovieFromTmdb($tmdbId);
         }
 
         if ($movie->getUpdatedAtTmdb() === null) {
@@ -44,21 +44,52 @@ class ImportService
         return $movie;
     }
 
+    private function createMovieFromTmdb(int $tmdbId) : MovieEntity
+    {
+        $details = $this->tmdbApi->fetchMovieDetails($tmdbId);
+        if ($details->getId() !== $tmdbId) {
+            throw new RuntimeException('TMDB returned a different movie ID');
+        }
+
+        try {
+            return $this->movieApi->create(
+                title: $details->getTitle(),
+                tmdbId: $tmdbId,
+                imdbId: $details->getImdbId(),
+            );
+        } catch (UniqueConstraintViolationException $e) {
+            // Another import may have created this movie after our lookup.
+            return $this->movieApi->findByTmdbId($tmdbId) ?? throw $e;
+        }
+    }
+
+    private function resolveCsvMovie(string $input, int $recordNumber) : MovieEntity
+    {
+        $tmdbId = filter_var($input, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($tmdbId === false) {
+            throw new CsvImportMovieException($recordNumber);
+        }
+
+        try {
+            return $this->findOrCreateMovie($tmdbId);
+        } catch (Throwable $e) {
+            throw new CsvImportMovieException($recordNumber, $e);
+        }
+    }
+
     public function importHistory(int $userId, string $importCsvPath) : void
     {
         $csv = Reader::from($importCsvPath, 'r');
         $csv->setHeaderOffset(0);
 
-        foreach ($csv->getRecords() as $record) {
+        foreach ($csv->getRecords() as $offset => $record) {
             if (isset($record['tmdbId'], $record['imdbId'], $record['title']) === false || array_key_exists('watchedAt', $record) === false) {
                 throw new RuntimeException('Import csv is missing data');
             }
 
-            $tmdbId = (int)$record['tmdbId'];
             $watchDate = empty($record['watchedAt']) === false ? Date::createFromString($record['watchedAt']) : null;
-            $imdbId = $record['imdbId'] === '' ? null : (string)$record['imdbId'];
 
-            $movie = $this->findOrCreateMovie($tmdbId, (string)$record['title'], $imdbId);
+            $movie = $this->resolveCsvMovie((string)$record['tmdbId'], (int)$offset + 1);
 
             $locationId = empty($record['location']) === false ? $this->locationApi->createOrUpdate($userId, $record['location']) : null;
             $comment = empty($record['comment']) === false ? $record['comment'] : null;
@@ -72,15 +103,12 @@ class ImportService
         $csv = Reader::from($importCsvPath, 'r');
         $csv->setHeaderOffset(0);
 
-        foreach ($csv->getRecords() as $record) {
+        foreach ($csv->getRecords() as $offset => $record) {
             if (isset($record['tmdbId'], $record['imdbId'], $record['title'], $record['userRating']) === false) {
                 throw new RuntimeException('Import csv is missing data');
             }
 
-            $tmdbId = (int)$record['tmdbId'];
-            $imdbId = $record['imdbId'] === '' ? null : (string)$record['imdbId'];
-
-            $movie = $this->findOrCreateMovie($tmdbId, (string)$record['title'], $imdbId);
+            $movie = $this->resolveCsvMovie((string)$record['tmdbId'], (int)$offset + 1);
 
             $this->movieApi->updateUserRating($movie->getId(), $userId, PersonalRating::create((int)$record['userRating']));
         }
@@ -91,7 +119,7 @@ class ImportService
         $csv = Reader::from($importCsvPath, 'r');
         $csv->setHeaderOffset(0);
 
-        foreach ($csv->getRecords() as $record) {
+        foreach ($csv->getRecords() as $offset => $record) {
             $requiredColumns = [
                 'title',
                 'tmdbId',
@@ -114,8 +142,7 @@ class ImportService
                 throw new RuntimeException('Import csv contains an invalid spoiler value');
             }
 
-            $imdbId = $record['imdbId'] === '' ? null : (string)$record['imdbId'];
-            $movie = $this->findOrCreateMovie((int)$record['tmdbId'], (string)$record['title'], $imdbId);
+            $movie = $this->resolveCsvMovie((string)$record['tmdbId'], (int)$offset + 1);
 
             $this->reviewApi->import(
                 $movie->getId(),
@@ -133,14 +160,12 @@ class ImportService
         $csv = Reader::from($importCsvPath, 'r');
         $csv->setHeaderOffset(0);
 
-        foreach ($csv->getRecords() as $record) {
+        foreach ($csv->getRecords() as $offset => $record) {
             if (isset($record['title'], $record['tmdbId'], $record['imdbId'], $record['addedAt']) === false) {
                 throw new RuntimeException('Import csv is missing data');
             }
 
-            $imdbId = $record['imdbId'] === '' ? null : (string)$record['imdbId'];
-
-            $movie = $this->findOrCreateMovie((int)$record['tmdbId'], (string)$record['title'], $imdbId);
+            $movie = $this->resolveCsvMovie((string)$record['tmdbId'], (int)$offset + 1);
 
             $this->watchlistApi->addMovieToWatchlist($userId, $movie->getId(), DateTime::createFromString((string)$record['addedAt']));
         }
