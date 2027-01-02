@@ -11,10 +11,10 @@ To add a location:
 1. Select **Add location**.
 2. Enter a name.
 3. Select **Cinema** when the location is a movie theater.
-4. Select **Public** to share the location with people who can see your movie activity. Open the help next to the checkbox for details.
+4. Leave visibility set to **Use account privacy**, or select **Only me** to keep the location private.
 5. Select **Create**.
 
-The locations table shows whether each location is a cinema, whether it is public, and how many plays are assigned to it. Select a row to edit or delete the location.
+The locations table shows each location’s cinema status, visibility setting, and play count. Select a row to edit or delete the location.
 
 Marking a location as a cinema makes its plays available to the **Last Plays Cinema** dashboard row. Deleting a location preserves the associated watch entries but removes their location assignment.
 
@@ -28,12 +28,12 @@ The settings button beside the location field opens the location-management page
 
 ## Location visibility
 
-Locations are private by default. Your [account privacy setting](privacy-and-sharing.md) controls who can see your movie activity.
+Locations use your [account privacy setting](privacy-and-sharing.md) by default. When you change your account privacy, any location set to **Use account privacy** follows the new setting.
 
-| Locations | Public checkbox | Who can see the location |
-|:----------|:----------------|:-------------------------|
-| Enabled | Off | Only you |
-| Enabled | On | You and anyone your account privacy setting allows to see your movie activity |
+| Locations | Visibility setting | Who can see the location |
+|:----------|:-------------------|:-------------------------|
+| Enabled | Use account privacy | You and anyone who can see your movie activity |
+| Enabled | Only me | Only you |
 | Disabled | Either | Hidden on pages and in API reads, including your own |
 
 These rules apply to location details on plays and to the **Movies** location filter. The **Top Locations** dashboard row counts plays at locations the viewer can see. The **Last Plays Cinema** row includes plays at visible locations marked as cinemas. You can also hide either row in your [dashboard settings](dashboard-and-statistics.md#customize-the-dashboard).
