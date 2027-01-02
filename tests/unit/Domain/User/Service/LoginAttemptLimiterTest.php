@@ -9,6 +9,7 @@ use Movary\Service\ServerSettings;
 use Movary\ValueObject\DateTime;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -45,7 +46,34 @@ class LoginAttemptLimiterTest extends TestCase
         $this->repositoryMock->expects(self::once())->method('deleteLoginAttemptsBefore');
         $this->repositoryMock->expects(self::once())->method('createLoginAttempt')->willReturn(1);
 
-        self::assertSame(1, $this->subject->reserveAttempt('User@Example.com'));
+        self::assertSame(1, $this->subject->reserveAttempt('User@Example.com', null));
+    }
+
+    /** @return iterable<string, array{string, ?int, string}> */
+    public static function accountSubjects() : iterable
+    {
+        yield 'known account' => ['user@example.com', 12, 'ACCOUNT:12'];
+        yield 'same account with a different spelling' => ['User@Example.com', 12, 'ACCOUNT:12'];
+        yield 'different account' => ['other@example.com', 13, 'ACCOUNT:13'];
+        yield 'unresolved input' => ['ACCOUNT:12', null, 'account:12'];
+    }
+
+    #[DataProvider('accountSubjects')]
+    public function testRecordsAndCountsAttemptsUnderTheSameSubject(string $email, ?int $userId, string $subject) : void
+    {
+        $subjectHash = hash('sha256', $subject);
+        $this->repositoryMock
+            ->expects(self::once())
+            ->method('createLoginAttempt')
+            ->with($subjectHash, self::isInstanceOf(DateTime::class))
+            ->willReturn(1);
+        $this->repositoryMock
+            ->expects(self::once())
+            ->method('findLoginAttemptAboveLimitDate')
+            ->with($subjectHash, 5, self::isInstanceOf(DateTime::class))
+            ->willReturn(null);
+
+        self::assertSame(1, $this->subject->reserveAttempt($email, $userId));
     }
 
     public function testRejectsAndReleasesAttemptWhenLimitIsReached() : void
@@ -59,7 +87,7 @@ class LoginAttemptLimiterTest extends TestCase
 
         $this->expectException(LoginAttemptLimitReached::class);
 
-        $this->subject->reserveAttempt('user@example.com');
+        $this->subject->reserveAttempt('user@example.com', null);
     }
 
     public function testUsesConfiguredLimitAndWindow() : void
@@ -75,7 +103,7 @@ class LoginAttemptLimiterTest extends TestCase
             ->willReturn(null);
         $this->repositoryMock->expects(self::once())->method('createLoginAttempt')->willReturn(1);
 
-        self::assertSame(1, $this->subject->reserveAttempt('user@example.com'));
+        self::assertSame(1, $this->subject->reserveAttempt('user@example.com', null));
     }
 
     public function testReleaseAttempt() : void
@@ -109,8 +137,8 @@ class LoginAttemptLimiterTest extends TestCase
         $this->repositoryMock
             ->expects(self::once())
             ->method('deleteLoginAttemptsForSubject')
-            ->with(hash('sha256', 'user@example.com'));
+            ->with(hash('sha256', 'ACCOUNT:12'));
 
-        $this->subject->resetAccountAttempts('User@Example.com');
+        $this->subject->resetAccountAttempts(12);
     }
 }
