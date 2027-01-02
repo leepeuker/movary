@@ -109,6 +109,7 @@ class PersonApi
         return $this->repository->fetchAllPaginated($limit, $offset, $searchTerm, $gender, $role, $sortBy, $sortOrder);
     }
 
+    /** @return Traversable<int, array<string, mixed>> */
     public function fetchAllOrderedByLastUpdatedAtTmdbAsc(
         ?int $limit = null,
         ?array $ids = null,
