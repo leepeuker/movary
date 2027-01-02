@@ -467,7 +467,11 @@ class AuthenticationTest extends TestCase
             ->method('reserveAttempt')
             ->with('unknown@example.com', null)
             ->willReturn(1);
-        $this->userApiMock->expects(self::never())->method('isValidPassword');
+        $this->userApiMock
+            ->expects(self::once())
+            ->method('isValidPassword')
+            ->with(null, 'password')
+            ->willReturn(false);
 
         $this->expectException(EmailNotFound::class);
 
