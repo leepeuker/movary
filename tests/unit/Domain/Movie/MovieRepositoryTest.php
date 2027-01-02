@@ -5,7 +5,6 @@ namespace Tests\Unit\Movary\Domain\Movie;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\MySQLPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
-use Doctrine\DBAL\Result;
 use Movary\Domain\Movie\MovieRepository;
 use Movary\ValueObject\MovieTitleDisplay;
 use Movary\ValueObject\SortOrder;
@@ -163,22 +162,20 @@ class MovieRepositoryTest extends TestCase
         );
     }
 
-    public function testFetchAllOrderedByLastUpdatedAtTmdbAscCanFilterNeverSyncedMoviesBeforeLimit() : void
+    public function testFetchTmdbSyncCandidatesCanFilterNeverSyncedMoviesBeforeLimit() : void
     {
-        $result = $this->createMock(Result::class);
-        $result->expects(self::once())->method('iterateAssociative')->willReturn(new \ArrayIterator());
-
+        $movies = [['id' => 7, 'tmdb_id' => 27, 'updated_at_tmdb' => null]];
         $this->dbConnectionMock
             ->expects(self::once())
-            ->method('executeQuery')
+            ->method('fetchAllAssociative')
             ->with(
-                'SELECT * FROM `movie` WHERE updated_at_tmdb IS NULL AND id IN (?, ?) '
+                'SELECT id, tmdb_id, updated_at_tmdb FROM `movie` WHERE updated_at_tmdb IS NULL AND id IN (?, ?) '
                 . 'ORDER BY updated_at_tmdb, created_at LIMIT 50',
                 [7, 8],
             )
-            ->willReturn($result);
+            ->willReturn($movies);
 
-        iterator_to_array($this->subject->fetchAllOrderedByLastUpdatedAtTmdbAsc(50, [7, 8], true));
+        self::assertSame($movies, $this->subject->fetchTmdbSyncCandidates(50, [7, 8], true));
     }
 
     public function testFetchPersonalRatingDistribution() : void

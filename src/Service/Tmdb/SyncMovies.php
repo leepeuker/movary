@@ -3,7 +3,6 @@
 namespace Movary\Service\Tmdb;
 
 use Movary\Domain\Movie\MovieApi;
-use Movary\Domain\Movie\MovieEntity;
 use Movary\JobQueue\JobEntity;
 use Movary\ValueObject\DateTime;
 use Psr\Log\LoggerInterface;
@@ -37,35 +36,34 @@ class SyncMovies
         bool $onlyNeverSynced = false,
     ) : void
     {
-        $movies = $this->movieApi->fetchAllOrderedByLastUpdatedAtTmdbAsc($movieCountSyncThreshold, $ids, $onlyNeverSynced);
+        $movies = $this->movieApi->fetchTmdbSyncCandidates($movieCountSyncThreshold, $ids, $onlyNeverSynced);
 
         foreach ($movies as $movie) {
-            $movie = MovieEntity::createFromArray($movie);
-
-            $updatedAtTmdb = $movie->getUpdatedAtTmdb();
+            $updatedAtTmdb = $movie['updated_at_tmdb'];
             if ($maxAgeInHours !== null &&
                 $updatedAtTmdb !== null &&
-                $this->syncExpired($updatedAtTmdb, $maxAgeInHours) === false) {
+                $this->syncExpired(DateTime::createFromString((string)$updatedAtTmdb), $maxAgeInHours) === false) {
                 continue;
             }
 
+            $tmdbId = (int)$movie['tmdb_id'];
             try {
-                $this->syncMovieService->syncMovie($movie->getTmdbId());
+                $this->syncMovieService->syncMovie($tmdbId);
             } catch (Throwable $t) {
                 $this->logger->warning(
                     'TMDB: Could not update movie.',
                     [
                         'exception' => $t,
-                        'movieId' => $movie->getId(),
-                        'tmdbId' => $movie->getTmdbId(),
+                        'movieId' => (int)$movie['id'],
+                        'tmdbId' => $tmdbId,
                     ],
                 );
             }
         }
     }
 
-    private function syncExpired(DateTime $updatedAtTmdb, int $maxAgeInDays) : bool
+    private function syncExpired(DateTime $updatedAtTmdb, int $maxAgeInHours) : bool
     {
-        return DateTime::create()->differenceInHours($updatedAtTmdb) > $maxAgeInDays;
+        return DateTime::create()->differenceInHours($updatedAtTmdb) > $maxAgeInHours;
     }
 }

@@ -28,7 +28,6 @@ use Movary\ValueObject\PersonalRating;
 use Movary\ValueObject\SortOrder;
 use Movary\ValueObject\Year;
 use RuntimeException;
-use Traversable;
 
 class MovieApi
 {
@@ -174,13 +173,13 @@ class MovieApi
         return $this->repository->fetchAllPaginated($limit, $offset, $searchTerm, $sortBy, $sortOrder, $releaseYear);
     }
 
-    public function fetchAllOrderedByLastUpdatedAtTmdbAsc(
+    public function fetchTmdbSyncCandidates(
         ?int $limit = null,
         ?array $ids = null,
         bool $onlyNeverSynced = false,
-    ) : Traversable
+    ) : array
     {
-        return $this->movieRepository->fetchAllOrderedByLastUpdatedAtTmdbAsc($limit, $ids, $onlyNeverSynced);
+        return $this->movieRepository->fetchTmdbSyncCandidates($limit, $ids, $onlyNeverSynced);
     }
 
     public function fetchById(int $movieId) : MovieEntity
